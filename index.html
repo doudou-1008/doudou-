@@ -1,0 +1,2530 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>豆豆工作台</title>
+<style>
+/* ==================== 全局变量与重置 ==================== */
+:root {
+  --bg-gradient: linear-gradient(135deg, #000000 0%, #1a1a1e 100%);
+  --card-bg: #22222a;
+  --card-border: #33333d;
+  --title-color: #d0d0e0;
+  --subtitle-color: #a8a8b8;
+  --body-color: #e8e4f0;
+  --muted-color: #8888a0;
+  --divider: #33333d;
+  --done-color: #4ecdc4;
+  --undone-color: #ff6b6b;
+  --progress-bg: #2a2a35;
+  --progress-fill: linear-gradient(90deg, #6c6cff, #4ecdc4);
+  --active-bg: #2a2a40;
+  --active-color: #ffffff;
+  --nav-bg: rgba(20, 20, 25, 0.95);
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow: 0 4px 20px rgba(0,0,0,0.4);
+  --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg-gradient);
+  color: var(--body-color);
+  min-height: 100vh;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ==================== 侧边导航栏 ==================== */
+#sidebar {
+  position: fixed; left:0; top:0; bottom:0; width:220px;
+  background: var(--nav-bg);
+  backdrop-filter: blur(20px);
+  border-right: 1px solid var(--divider);
+  padding: 20px 0;
+  overflow-y: auto;
+  z-index: 100;
+  transition: var(--transition);
+}
+#sidebar .logo {
+  text-align: center;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--title-color);
+  padding: 0 20px 20px;
+  border-bottom: 1px solid var(--divider);
+  margin-bottom: 12px;
+  letter-spacing: 1px;
+}
+#sidebar .logo span { font-size:14px; font-weight:400; color: var(--muted-color); display:block; margin-top:4px; }
+
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 20px;
+  cursor: pointer;
+  color: var(--subtitle-color);
+  font-size: 15px;
+  transition: var(--transition);
+  border-left: 3px solid transparent;
+  user-select: none;
+}
+.nav-item:hover { background: rgba(255,255,255,0.04); color: var(--body-color); }
+.nav-item.active {
+  background: var(--active-bg);
+  color: var(--active-color);
+  border-left-color: #6c6cff;
+}
+.nav-item .icon { font-size: 18px; width: 24px; text-align:center; }
+
+/* 摆烂模式按钮 */
+#rest-btn {
+  margin: 16px 20px;
+  padding: 10px;
+  border: 1px dashed var(--muted-color);
+  border-radius: var(--radius-sm);
+  text-align: center;
+  color: var(--muted-color);
+  font-size: 13px;
+  cursor: pointer;
+  transition: var(--transition);
+}
+#rest-btn:hover { border-color: var(--undone-color); color: var(--undone-color); }
+#rest-btn.active { background: var(--undone-color); color:#fff; border-style:solid; }
+
+body.rest-mode #content { filter: grayscale(1) opacity(0.5); pointer-events:none; }
+body.rest-mode #sidebar { filter: grayscale(0.6); }
+
+/* ==================== 主内容区 ==================== */
+#content {
+  margin-left: 220px;
+  padding: 28px 32px 60px;
+  min-height: 100vh;
+  transition: var(--transition);
+}
+.page { display: none; animation: fadeIn 0.4s ease; }
+.page.active { display: block; }
+@keyframes fadeIn { from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:translateY(0);} }
+
+.page-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 24px;
+}
+.page-title { font-size: 26px; font-weight: 700; color: var(--title-color); }
+.page-subtitle { font-size: 14px; color: var(--muted-color); margin-top: 4px; }
+
+/* ==================== 卡片 ==================== */
+.card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow);
+}
+.card-title {
+  font-size: 17px; font-weight: 600; color: var(--title-color);
+  margin-bottom: 14px; padding-bottom: 10px;
+  border-bottom: 1px solid var(--divider);
+  display: flex; align-items: center; gap: 8px;
+}
+.card-title .badge {
+  font-size: 11px; padding: 2px 8px; border-radius: 10px;
+  background: rgba(108,108,255,0.15); color: #9999ff;
+}
+
+/* ==================== 进度条 ==================== */
+.progress-wrap { margin: 8px 0; }
+.progress-label {
+  display: flex; justify-content: space-between;
+  font-size: 13px; color: var(--subtitle-color); margin-bottom: 6px;
+}
+.progress-bar {
+  height: 10px; background: var(--progress-bg); border-radius: 5px; overflow: hidden;
+}
+.progress-fill {
+  height: 100%; background: var(--progress-fill);
+  border-radius: 5px; transition: width 0.6s ease;
+}
+
+/* ==================== 阶段系统 ==================== */
+.stage-bar {
+  display: flex; gap: 0; margin: 12px 0;
+  background: var(--progress-bg); border-radius: var(--radius-sm); overflow: hidden;
+}
+.stage-step {
+  flex: 1; padding: 10px 6px; text-align: center;
+  font-size: 12px; color: var(--muted-color);
+  border-right: 1px solid var(--divider);
+  position: relative; cursor: default;
+  transition: var(--transition);
+}
+.stage-step:last-child { border-right: none; }
+.stage-step.done { color: var(--done-color); background: rgba(78,205,196,0.08); }
+.stage-step.current { color: #fff; background: var(--active-bg); font-weight: 600; }
+.stage-step .num { display: block; font-size: 20px; font-weight: 700; margin-bottom: 2px; }
+.stage-step .name { display: block; font-size: 11px; }
+
+.stage-upgrade-btn {
+  padding: 8px 16px; border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, #6c6cff, #4ecdc4);
+  color: #fff; border: none; cursor: pointer;
+  font-size: 13px; font-weight: 600;
+  transition: var(--transition);
+}
+.stage-upgrade-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(108,108,255,0.3); }
+.stage-upgrade-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* ==================== 打卡项 ==================== */
+.checklist { display: flex; flex-direction: column; gap: 10px; }
+.check-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 14px; border-radius: var(--radius-sm);
+  background: rgba(255,255,255,0.02);
+  cursor: pointer; transition: var(--transition);
+  border: 1px solid transparent;
+}
+.check-item:hover { background: rgba(255,255,255,0.05); border-color: var(--divider); }
+.check-item.done { opacity: 0.6; }
+.check-item.done .check-text { text-decoration: line-through; color: var(--done-color); }
+.check-box {
+  width: 22px; height: 22px; border: 2px solid var(--muted-color);
+  border-radius: 6px; display: flex; align-items: center; justify-content: center;
+  font-size: 14px; transition: var(--transition); flex-shrink:0;
+}
+.check-item.done .check-box { background: var(--done-color); border-color: var(--done-color); color: #000; }
+
+/* ==================== 表单元素 ==================== */
+input, select, textarea {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--divider);
+  color: var(--body-color);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px; font-size: 14px;
+  font-family: inherit;
+  transition: var(--transition);
+  width: 100%;
+}
+input:focus, select:focus, textarea:focus {
+  outline: none; border-color: #6c6cff;
+  box-shadow: 0 0 0 2px rgba(108,108,255,0.15);
+}
+input[type="date"] { color-scheme: dark; }
+textarea { resize: vertical; min-height: 60px; }
+label { font-size: 13px; color: var(--subtitle-color); margin-bottom: 4px; display:block; }
+.field-group { margin-bottom: 12px; }
+.field-group label { margin-bottom: 4px; }
+
+.btn {
+  padding: 8px 18px; border-radius: var(--radius-sm);
+  background: #6c6cff; color: #fff; border: none; cursor: pointer;
+  font-size: 14px; font-weight: 600; transition: var(--transition);
+}
+.btn:hover { background: #5a5aee; transform: translateY(-1px); }
+.btn.secondary { background: var(--card-border); }
+.btn.secondary:hover { background: #44444d; }
+.btn.danger { background: var(--undone-color); }
+.btn.success { background: var(--done-color); color:#000; }
+.btn-sm { padding: 5px 12px; font-size: 12px; }
+
+/* ==================== 网格布局 ==================== */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+@media (max-width: 900px) {
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  #sidebar { width: 60px; }
+  #sidebar .logo span, .nav-item span:not(.icon) { display: none; }
+  .nav-item { justify-content: center; }
+  #content { margin-left: 60px; padding: 20px 16px 40px; }
+}
+
+/* ==================== 表格 ==================== */
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--divider); }
+th { color: var(--subtitle-color); font-weight: 600; }
+td { color: var(--body-color); }
+tr:hover td { background: rgba(255,255,255,0.03); }
+
+/* ==================== 标签 ==================== */
+.tag {
+  display: inline-block; padding: 2px 8px; border-radius: 4px;
+  font-size: 11px; margin: 2px;
+}
+.tag-urgent { background: rgba(255,107,107,0.15); color: #ff8a8a; }
+.tag-important { background: rgba(255,200,80,0.15); color: #ffc850; }
+.tag-trivial { background: rgba(136,136,160,0.15); color: var(--muted-color); }
+.tag-green { background: rgba(78,205,196,0.15); color: var(--done-color); }
+.tag-purple { background: rgba(108,108,255,0.15); color: #9999ff; }
+
+/* ==================== 大数字展示 ==================== */
+.big-number {
+  font-size: 36px; font-weight: 700; color: var(--title-color);
+  line-height: 1; margin: 4px 0;
+}
+.big-number .unit { font-size: 14px; color: var(--muted-color); font-weight: 400; }
+
+/* ==================== 激励语 ==================== */
+.quote-card {
+  background: linear-gradient(135deg, rgba(108,108,255,0.08), rgba(78,205,196,0.08));
+  border: 1px solid rgba(108,108,255,0.15);
+  border-radius: var(--radius); padding: 16px 20px;
+  font-style: italic; color: var(--subtitle-color);
+  text-align: center; font-size: 15px;
+}
+
+/* ==================== 技能树 ==================== */
+.skill-tree { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.skill-node {
+  padding: 6px 12px; border-radius: 20px; font-size: 13px;
+  background: var(--progress-bg); color: var(--muted-color);
+  border: 1px solid var(--divider); cursor: pointer;
+  transition: var(--transition);
+}
+.skill-node.unlocked { background: rgba(78,205,196,0.12); color: var(--done-color); border-color: var(--done-color); }
+.skill-arrow { color: var(--muted-color); font-size: 12px; }
+
+/* ==================== Toast 通知 ==================== */
+#toast-container {
+  position: fixed; bottom: 24px; right: 24px; z-index: 9999;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.toast {
+  background: var(--card-bg); border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm); padding: 12px 20px;
+  color: var(--body-color); font-size: 14px;
+  box-shadow: var(--shadow); max-width: 340px;
+  animation: toastIn 0.3s ease, toastOut 0.3s ease 2.5s forwards;
+}
+.toast.celebrate { border-color: var(--done-color); }
+.toast.warn { border-color: var(--undone-color); }
+@keyframes toastIn { from{transform:translateX(100%);opacity:0;} to{transform:translateX(0);opacity:1;} }
+@keyframes toastOut { to{transform:translateX(100%);opacity:0;} }
+
+/* ==================== 全屏庆祝 ==================== */
+#celebrate-overlay {
+  position: fixed; inset:0; z-index:9998;
+  display: none; align-items: center; justify-content: center;
+  background: rgba(0,0,0,0.85); backdrop-filter: blur(8px);
+  flex-direction: column; gap: 20px;
+}
+#celebrate-overlay.show { display: flex; animation: fadeIn 0.5s ease; }
+#celebrate-overlay h1 { font-size: 48px; color: var(--done-color); }
+#celebrate-overlay p { font-size: 20px; color: var(--title-color); }
+#celebrate-overlay button { font-size: 16px; padding: 10px 32px; margin-top: 20px; }
+
+/* ==================== 时间轴 ==================== */
+.timeline-item {
+  display: flex; gap: 12px; padding: 10px 0;
+  border-bottom: 1px solid var(--divider);
+}
+.timeline-item:last-child { border-bottom: none; }
+.timeline-time { color: var(--done-color); font-size: 13px; font-weight:600; white-space:nowrap; }
+.timeline-text { color: var(--body-color); font-size: 14px; }
+
+/* ==================== 图表容器 ==================== */
+.chart-container { width: 100%; height: 200px; }
+
+/* ==================== 飘字动画 ==================== */
+.float-text {
+  position: fixed; z-index: 9997;
+  color: var(--done-color); font-size: 16px; font-weight: 600;
+  pointer-events: none;
+  animation: floatUp 1.2s ease forwards;
+}
+@keyframes floatUp {
+  0% { transform: translateY(0); opacity: 1; }
+  100% { transform: translateY(-40px); opacity: 0; }
+}
+
+/* ==================== 任务大卡片 ==================== */
+.task-card {
+  background: var(--card-bg); border: 1px solid var(--card-border);
+  border-radius: var(--radius); padding: 16px;
+  text-align: center; cursor: pointer;
+  transition: var(--transition);
+}
+.task-card:hover { border-color: #6c6cff; transform: translateY(-2px); }
+.task-card .task-icon { font-size: 28px; margin-bottom: 8px; }
+.task-card .task-name { font-size: 14px; color: var(--title-color); font-weight: 600; }
+.task-card .task-module { font-size: 11px; color: var(--muted-color); margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<!-- ==================== 侧边导航栏 ==================== -->
+<div id="sidebar">
+  <div class="logo">🎯 豆豆工作台<span>自律成长系统</span></div>
+  <div class="nav-item active" data-page="home"><span class="icon">🎯</span><span>今日行动</span></div>
+  <div class="nav-item" data-page="plan"><span class="icon">📋</span><span>每日计划</span></div>
+  <div class="nav-item" data-page="shop"><span class="icon">💎</span><span>耳钉网店</span></div>
+  <div class="nav-item" data-page="english"><span class="icon">📝</span><span>六级高分</span></div>
+  <div class="nav-item" data-page="bass"><span class="icon">🎸</span><span>贝斯训练</span></div>
+  <div class="nav-item" data-page="embedded"><span class="icon">🔧</span><span>嵌入式实战</span></div>
+  <div class="nav-item" data-page="money"><span class="icon">💰</span><span>每日记账</span></div>
+  <div class="nav-item" data-page="memo"><span class="icon">📌</span><span>备忘录</span></div>
+  <div class="nav-item" data-page="dashboard"><span class="icon">📊</span><span>数据看板</span></div>
+  <div id="rest-btn">😴 今天摆烂</div>
+</div>
+
+<!-- ==================== 主内容区 ==================== -->
+<div id="content">
+  <!-- 各页面内容由JS动态渲染 -->
+</div>
+
+<!-- ==================== Toast容器 ==================== -->
+<div id="toast-container"></div>
+
+<!-- ==================== 全屏庆祝 ==================== -->
+<div id="celebrate-overlay">
+  <h1>🎉 恭喜通关！</h1>
+  <p id="celebrate-text">豆豆，你做到了！</p>
+  <button class="btn" onclick="closeCelebrate()">太棒了！</button>
+</div>
+
+<script>
+/* ========================================================================
+   豆豆工作台 - 完整应用逻辑
+   ======================================================================== */
+
+/* ==================== 数据层 ==================== */
+const DB = {
+  KEY: 'doudou_workbench_v1',
+  data: null,
+  init() {
+    const saved = localStorage.getItem(this.KEY);
+    if (saved) {
+      this.data = JSON.parse(saved);
+      // 补全可能缺失的字段
+      this.data = Object.assign(this.defaultData(), this.data);
+    } else {
+      this.data = this.defaultData();
+    }
+    this.save();
+  },
+  defaultData() {
+    return {
+      startDate: new Date().toISOString().slice(0,10), // 自律起始日
+      restDays: [], // 摆烂日期列表
+      // 四大板块阶段 (1-5, 0=未开始)
+      stages: { shop: 1, english: 1, bass: 1, embedded: 1 },
+      // 每日打卡记录 { '2025-01-01': { shop: [...], english: [...], bass: [...], embedded: [...] } }
+      dailyChecks: {},
+      // 每日计划
+      plan: {
+        todos: [], // {id, text, priority, done}
+        timeline: [], // {id, time, text}
+        reviews: {}, // {date: {good, improve}}
+      },
+      // 耳钉网店
+      shop: {
+        suppliers: [], // {id, name, platform, style, moq, delivery, contact}
+        products: [], // {id, name, link, cost, price, note}
+        listings: [], // {id, name, link, date, price, sales}
+        dailyData: {}, // {date: {visitors, orders, revenue, inquiries}}
+        promotions: [], // {id, content, date, effect}
+        optimizations: [], // {id, text, date}
+      },
+      // 六级英语
+      english: {
+        examDate: '2025-12-14', // 六级考试日期
+        wordRecords: {}, // {date: {new, review}}
+        scores: [], // {id, total, listening, reading, transWriting, date}
+        errors: [], // {id, type, reason, strategy, date}
+      },
+      // 贝斯
+      bass: {
+        skills: ['拨弦','按弦','爬格子','节奏感','音阶指板','滑音','击勾弦','点弦','slap','即兴律动'],
+        unlockedSkills: ['拨弦','按弦'], // 默认解锁前2个
+        practiceRecords: {}, // {date: {duration, bpm, score}}
+        weaknesses: [], // {id, text, date}
+        recordings: [], // {id, note, date}
+      },
+      // 嵌入式
+      embedded: {
+        projects: [], // {id, name, status, techStack}
+        progress: {}, // {date: {text, percent}}
+        bugs: [], // {id, problem, debug, solution, date}
+        qa: [], // {id, category, question, understanding}
+        portfolio: [], // {id, name, type, link}
+        applications: [], // {id, company, position, date, status, note}
+      },
+      // 记账
+      money: {
+        monthlyBudget: 2000,
+        records: [], // {id, date, amount, category, note}
+      },
+      // 备忘录
+      memo: {
+        quickNotes: [],
+        contacts: [],
+        passwords: [],
+        shopping: [],
+        errands: [],
+      },
+      // 看板里程碑
+      milestones: [],
+    };
+  },
+  save() {
+    localStorage.setItem(this.KEY, JSON.stringify(this.data));
+  },
+  reset() {
+    localStorage.removeItem(this.KEY);
+    this.init();
+  },
+};
+
+/* ==================== 工具函数 ==================== */
+const Utils = {
+  today() { return new Date().toISOString().slice(0,10); },
+  todayKey() { return this.today(); },
+  daysBetween(d1, d2) {
+    const a = new Date(d1), b = new Date(d2);
+    return Math.round((b - a) / 86400000);
+  },
+  dayDiff(dateStr) {
+    return this.daysBetween(this.today(), dateStr);
+  },
+  formatDate(dateStr) {
+    const d = new Date(dateStr);
+    return `${d.getMonth()+1}月${d.getDate()}日`;
+  },
+  uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); },
+  escape(str) {
+    const div = document.createElement('div');
+    div.textContent = str || '';
+    return div.innerHTML;
+  },
+  getQueryParam(name) {
+    const params = new URLSearchParams(location.search);
+    return params.get(name);
+  },
+};
+
+/* ==================== Toast 通知系统 ==================== */
+function showToast(msg, type='info') {
+  const c = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+function showFloatText(text, x, y) {
+  const el = document.createElement('div');
+  el.className = 'float-text';
+  el.textContent = text;
+  el.style.left = x + 'px';
+  el.style.top = y + 'px';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1200);
+}
+
+function showCelebrate(text) {
+  const overlay = document.getElementById('celebrate-overlay');
+  document.getElementById('celebrate-text').textContent = text || '豆豆，你做到了！';
+  overlay.classList.add('show');
+}
+function closeCelebrate() {
+  document.getElementById('celebrate-overlay').classList.remove('show');
+}
+
+/* ==================== 激励语库 ==================== */
+const QUOTES = [
+  '别在最该吃苦的年纪选择安逸，豆豆。',
+  '你现在的每一分努力，都是在给未来的自己铺路。',
+  '所谓的天赋，不过是热爱+坚持的另一种说法。',
+  '今天不练，明天就和昨天一样。',
+  '自律给我自由，不是空话。',
+  '你不用比所有人强，你只需要比昨天的自己强一点点。',
+  '不是看到了希望才坚持，是坚持了才有希望。',
+  '种树最好的时间是十年前，其次是现在。',
+  '别怕慢，怕的是你站着一动不动。',
+  '与其担心未来，不如现在好好努力。',
+  '成功的反面不是失败，而是你本可以。',
+  '你只管努力，剩下的交给时间。',
+  '每一个不努力的日子，都是对生命的辜负。',
+  '所谓成长，就是逼着一个人踉踉跄跄地受伤，跌跌撞撞地坚强。',
+  '别让明天的你，讨厌今天不努力的自己。',
+];
+
+function randomQuote() {
+  return QUOTES[Math.floor(Math.random() * QUOTES.length)];
+}
+
+/* ==================== 飘字反馈 ==================== */
+const CHECK_FEEDBACKS = ['Nice！','豆豆今天超棒！','稳！','又干掉一个！','继续！','漂亮！','自律机器！'];
+
+/* ==================== 连续打卡计算 ==================== */
+function calcStreak() {
+  const checks = DB.data.dailyChecks;
+  const restDays = DB.data.restDays;
+  const startDate = DB.data.startDate;
+  let streak = 0;
+  let d = new Date();
+  // 如果今天摆烂了，从昨天开始算
+  if (restDays.includes(Utils.today())) {
+    d.setDate(d.getDate() - 1);
+  }
+  while (true) {
+    const ds = d.toISOString().slice(0,10);
+    if (ds < startDate) break;
+    if (restDays.includes(ds)) {
+      // 摆烂日不断签
+      d.setDate(d.getDate() - 1);
+      continue;
+    }
+    const dayChecks = checks[ds];
+    if (dayChecks) {
+      const total = Object.values(dayChecks).flat().length;
+      const done = Object.values(dayChecks).flat().filter(x => x.done).length;
+      if (total > 0 && done === total) {
+        streak++;
+        d.setDate(d.getDate() - 1);
+      } else {
+        break;
+      }
+    } else {
+      break;
+    }
+  }
+  return streak;
+}
+
+/* ==================== 总进度计算 ==================== */
+function calcTotalProgress() {
+  const stages = DB.data.stages;
+  const avg = (stages.shop + stages.english + stages.bass + stages.embedded) / 25 * 100;
+  return Math.round(avg);
+}
+
+/* ==================== 各板块进度 ==================== */
+function calcModuleProgress(module) {
+  return Math.round((DB.data.stages[module] / 5) * 100);
+}
+
+/* ========================================================================
+   页面渲染器
+   ======================================================================== */
+
+/* ==================== 首页：今日行动 ==================== */
+function renderHome() {
+  const d = DB.data;
+  const streak = calcStreak();
+  const totalProg = calcTotalProgress();
+  const dayNum = Utils.daysBetween(d.startDate, Utils.today()) + 1;
+  const hour = new Date().getHours();
+  let greeting = '早上好 ☀️';
+  if (hour >= 12 && hour < 18) greeting = '下午好 🌤️';
+  else if (hour >= 18) greeting = '晚上好 🌙';
+  else if (hour < 6) greeting = '夜深了 🌙';
+
+  // 收集所有今日打卡项
+  const todayKey = Utils.todayKey();
+  const allChecks = [];
+  const modules = [
+    { key: 'shop', name: '耳钉网店', icon: '💎', checks: getModuleChecklist('shop') },
+    { key: 'english', name: '六级英语', icon: '📝', checks: getModuleChecklist('english') },
+    { key: 'bass', name: '贝斯训练', icon: '🎸', checks: getModuleChecklist('bass') },
+    { key: 'embedded', name: '嵌入式', icon: '🔧', checks: getModuleChecklist('embedded') },
+  ];
+
+  // 三大核心任务（从当前阶段取）
+  const coreTasks = modules.map(m => ({
+    icon: m.icon,
+    name: m.checks.length > 0 ? m.checks[0].text : `${m.name}阶段${d.stages[m.key]}`,
+    module: m.name,
+    moduleKey: m.key,
+  })).slice(0, 3);
+
+  // 今日学习重点
+  const focusItems = [
+    getModuleFocus('shop'),
+    getModuleFocus('english'),
+    getModuleFocus('bass'),
+    getModuleFocus('embedded'),
+  ].filter(x => x);
+
+  // 打卡清单
+  const todayChecks = d.dailyChecks[todayKey] || {};
+  const checkItems = [];
+  modules.forEach(m => {
+    m.checks.forEach((c, i) => {
+      const key = `${m.key}_${i}`;
+      const checked = todayChecks[key]?.done;
+      checkItems.push({ key, text: c.text, done: checked, module: m.name, icon: m.icon });
+    });
+  });
+  const doneCount = checkItems.filter(c => c.done).length;
+  const totalCount = checkItems.length;
+
+  return `
+    <div class="page-header">
+      <div>
+        <div class="page-title">🎯 今日行动</div>
+        <div class="page-subtitle">豆豆，${greeting}！这是你自律的第 ${dayNum} 天</div>
+      </div>
+      <div style="text-align:right;">
+        <div class="big-number">${streak}<span class="unit">天</span></div>
+        <div style="font-size:12px;color:var(--muted-color);">连续打卡</div>
+      </div>
+    </div>
+
+    <div class="card" style="background:linear-gradient(135deg,rgba(108,108,255,0.06),rgba(78,205,196,0.06));border-color:rgba(108,108,255,0.15);">
+      <div class="progress-label">
+        <span style="font-size:15px;color:var(--title-color);font-weight:600;">🏆 总通关进度</span>
+        <span style="font-size:15px;color:var(--done-color);font-weight:700;">${totalProg}%</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${totalProg}%"></div></div>
+      <div style="text-align:center;margin-top:8px;font-size:13px;color:var(--muted-color);">
+        你距离通关还差 ${100 - totalProg}%
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">⚡ 今日三大核心任务</div>
+      <div class="grid-3">
+        ${coreTasks.map(t => `
+          <div class="task-card" onclick="navigateTo('${t.moduleKey}')">
+            <div class="task-icon">${t.icon}</div>
+            <div class="task-name">${Utils.escape(t.name)}</div>
+            <div class="task-module">${t.module}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">✅ 今日打卡清单 <span class="badge">${doneCount}/${totalCount}</span></div>
+      <div class="checklist">
+        ${checkItems.length === 0 ? '<div style="color:var(--muted-color);text-align:center;padding:20px;">暂无打卡项</div>' :
+          checkItems.map(c => `
+            <div class="check-item ${c.done ? 'done' : ''}" onclick="toggleCheck('${c.key}', event)">
+              <div class="check-box">${c.done ? '✓' : ''}</div>
+              <span class="icon">${c.icon}</span>
+              <span class="check-text">${Utils.escape(c.text)}</span>
+              <span style="margin-left:auto;font-size:11px;color:var(--muted-color);">${c.module}</span>
+            </div>
+          `).join('')
+        }
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">📖 今日学习重点</div>
+        ${focusItems.length === 0 ? '<div style="color:var(--muted-color);">暂无</div>' :
+          focusItems.map(f => `<div style="padding:6px 0;border-bottom:1px solid var(--divider);">${Utils.escape(f)}</div>`).join('')}
+      </div>
+      <div class="card">
+        <div class="card-title">💪 今日小激励</div>
+        <div class="quote-card">${randomQuote()}</div>
+      </div>
+    </div>
+  `;
+}
+
+/* ==================== 获取各模块今日打卡项 ==================== */
+function getModuleChecklist(module) {
+  const stage = DB.data.stages[module];
+  const data = {
+    shop: [
+      [{text:'决定开店平台（淘宝/拼多多/抖音小店）'}, {text:'完成账号注册+实名认证'}, {text:'设置店铺基本信息'}],
+      [{text:'1688找10款潜力耳钉'}, {text:'对比3家供应商（价格/起批量/发货）'}, {text:'选出3款上架'}, {text:'写好标题+详情页文案'}],
+      [{text:'优化3款商品五张主图'}, {text:'设置运费模板+自动回复'}, {text:'处理客户咨询'}, {text:'记录今日访客/订单数据'}],
+      [{text:'小红书发1篇种草笔记'}, {text:'学习推广工具（直通车/豆荚）'}, {text:'设置低预算推广计划'}],
+      [{text:'分析近7天数据'}, {text:'联系供应商谈价/新款'}, {text:'制定老客户复购方案'}],
+    ],
+    english: [
+      [{text:'背50个新词（核心高频词）'}, {text:'复习前日旧词'}, {text:'听20分钟慢速VOA'}],
+      [{text:'做1套真题听力'}, {text:'精读2篇仔细阅读'}],
+      [{text:'限时做1套完整真题（听力+阅读+翻译+作文）'}],
+      [{text:'整理最近3套真题错题'}, {text:'分类统计+重做错题'}],
+      [{text:'上午9点全真模拟1套'}, {text:'背2篇作文模板'}],
+    ],
+    bass: [
+      [{text:'右手交替拨弦（空弦）10分钟'}, {text:'左手爬格子15分钟'}, {text:'音阶上行下行10分钟'}],
+      [{text:'四分/八分/十六分切换10分钟'}, {text:'三连音节奏型10分钟'}, {text:'附点/切分节奏10分钟'}, {text:'重音移位练习10分钟'}],
+      [{text:'自然大调音阶15分钟'}, {text:'五声音阶指型15分钟'}, {text:'跨弦音阶模进10分钟'}],
+      [{text:'滑音/击弦/勾弦15分钟'}, {text:'点弦入门10分钟'}, {text:'slap基础15分钟'}],
+      [{text:'即兴练习15分钟'}, {text:'不同风格律动各10分钟'}, {text:'录音回听+自评15分钟'}],
+    ],
+    embedded: [
+      [{text:'手写链表（增删改查）'}, {text:'LeetCode简单题2道（C语言）'}],
+      [{text:'调通GPIO按键中断'}, {text:'UART串口打印'}, {text:'I2C读取传感器数据'}],
+      [{text:'调通当前项目核心功能'}],
+      [{text:'整理项目技术文档'}, {text:'写项目技术博客'}],
+      [{text:'投3家公司嵌入式实习岗'}, {text:'背5道高频面试八股'}, {text:'整理项目讲解逐字稿'}],
+    ],
+  };
+  return (data[module] && data[module][stage-1]) ? data[module][stage-1] : [];
+}
+
+/* ==================== 获取各模块今日学习重点 ==================== */
+function getModuleFocus(module) {
+  const focuses = {
+    shop: ['平台搭建','选品上架','日常运营','推广引流','优化复购'],
+    english: ['单词储备','专项训练','真题刷题','错题复盘','全真冲刺'],
+    bass: ['基础机能','节奏感建立','指板熟悉','技巧拓展','综合运用'],
+    embedded: ['C语言强化','外设驱动','项目实战','简历作品集','投递面试'],
+  };
+  const stage = DB.data.stages[module];
+  if (stage < 1 || stage > 5) return null;
+  return `${focuses[module][stage-1]} — 阶段${stage}`;
+}
+
+/* ==================== 打卡切换 ==================== */
+function toggleCheck(key, event) {
+  if (document.body.classList.contains('rest-mode')) {
+    showToast('今天摆烂模式，不打卡哦~', 'warn');
+    return;
+  }
+  const todayKey = Utils.todayKey();
+  if (!DB.data.dailyChecks[todayKey]) DB.data.dailyChecks[todayKey] = {};
+  if (!DB.data.dailyChecks[todayKey][key]) DB.data.dailyChecks[todayKey][key] = { done: false };
+  DB.data.dailyChecks[todayKey][key].done = !DB.data.dailyChecks[todayKey][key].done;
+  DB.save();
+
+  // 飘字反馈
+  if (DB.data.dailyChecks[todayKey][key].done && event) {
+    const fb = CHECK_FEEDBACKS[Math.floor(Math.random() * CHECK_FEEDBACKS.length)];
+    showFloatText(fb, event.clientX, event.clientY);
+  }
+
+  // 检查今日全部完成
+  renderPage('home');
+
+  // 检查是否全完成
+  setTimeout(() => {
+    const checks = DB.data.dailyChecks[todayKey];
+    const all = Object.values(checks);
+    if (all.length > 0 && all.every(c => c.done)) {
+      showCelebrate('🎉 豆豆，今天的任务全部搞定！太自律了！');
+    }
+  }, 100);
+}
+
+/* ==================== 导航 ==================== */
+function navigateTo(page) {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const nav = document.querySelector(`.nav-item[data-page="${page}"]`);
+  if (nav) nav.classList.add('active');
+  renderPage(page);
+}
+
+function renderPage(page) {
+  const content = document.getElementById('content');
+  let html = '';
+  switch(page) {
+    case 'home': html = renderHome(); break;
+    case 'plan': html = renderPlan(); break;
+    case 'shop': html = renderShop(); break;
+    case 'english': html = renderEnglish(); break;
+    case 'bass': html = renderBass(); break;
+    case 'embedded': html = renderEmbedded(); break;
+    case 'money': html = renderMoney(); break;
+    case 'memo': html = renderMemo(); break;
+    case 'dashboard': html = renderDashboard(); break;
+  }
+  content.innerHTML = html;
+  // 页面加载后回调（图表等）
+  if (page === 'money') afterMoneyRender();
+  if (page === 'dashboard') afterDashboardRender();
+}
+
+/* ========================================================================
+   每日计划模块
+   ======================================================================== */
+function renderPlan() {
+  const p = DB.data.plan;
+  const todayKey = Utils.todayKey();
+  const review = p.reviews[todayKey] || { good: '', improve: '' };
+
+  // 计算本周完成率
+  const now = new Date();
+  const weekStart = new Date(now);
+  weekStart.setDate(now.getDate() - now.getDay()); // 周日为起始
+  let weekTotal = 0, weekDone = 0;
+  p.todos.forEach(t => {
+    weekTotal++;
+    if (t.done) weekDone++;
+  });
+  const weekRate = weekTotal > 0 ? Math.round(weekDone / weekTotal * 100) : 0;
+
+  return `
+    <div class="page-header">
+      <div>
+        <div class="page-title">📋 每日计划</div>
+        <div class="page-subtitle">${Utils.formatDate(Utils.today())} 的规划</div>
+      </div>
+      <button class="btn secondary" onclick="exportBackup()">☁️ 同步云端备份</button>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">📝 今日待办</div>
+        <div style="display:flex;gap:8px;margin-bottom:12px;">
+          <select id="todo-priority" style="width:100px;">
+            <option value="urgent">🔥 紧急</option>
+            <option value="important">📌 重要</option>
+            <option value="trivial">💤 琐事</option>
+          </select>
+          <input type="text" id="todo-input" placeholder="输入待办事项..." onkeydown="if(event.key==='Enter')addTodo()">
+          <button class="btn" onclick="addTodo()">添加</button>
+        </div>
+        <div id="todo-list">
+          ${p.todos.map(t => `
+            <div class="check-item ${t.done?'done':''}" onclick="toggleTodo('${t.id}')">
+              <div class="check-box">${t.done?'✓':''}</div>
+              <span class="tag tag-${t.priority}">${t.priority==='urgent'?'🔥紧急':t.priority==='important'?'📌重要':'💤琐事'}</span>
+              <span class="check-text">${Utils.escape(t.text)}</span>
+              <button class="btn btn-sm danger" onclick="event.stopPropagation();deleteTodo('${t.id}')" style="margin-left:auto;">删除</button>
+            </div>
+          `).join('') || '<div style="color:var(--muted-color);text-align:center;padding:12px;">暂无待办</div>'}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">⏰ 时间轴</div>
+        <div style="display:flex;gap:8px;margin-bottom:12px;">
+          <input type="text" id="timeline-time" placeholder="如 9-11点" style="width:100px;">
+          <input type="text" id="timeline-text" placeholder="做什么..." onkeydown="if(event.key==='Enter')addTimeline()">
+          <button class="btn" onclick="addTimeline()">添加</button>
+        </div>
+        ${p.timeline.map(t => `
+          <div class="timeline-item">
+            <span class="timeline-time">${Utils.escape(t.time)}</span>
+            <span class="timeline-text">${Utils.escape(t.text)}</span>
+            <button class="btn btn-sm danger" onclick="deleteTimeline('${t.id}')" style="margin-left:auto;">删除</button>
+          </div>
+        `).join('') || '<div style="color:var(--muted-color);text-align:center;padding:12px;">暂无时间块</div>'}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">💡 一句话复盘</div>
+      <div class="grid-2">
+        <div class="field-group">
+          <label>今天做得好的：</label>
+          <textarea id="review-good" placeholder="记录今天的亮点..." onchange="saveReview()">${Utils.escape(review.good)}</textarea>
+        </div>
+        <div class="field-group">
+          <label>明天要改进的：</label>
+          <textarea id="review-improve" placeholder="记录要改进的地方..." onchange="saveReview()">${Utils.escape(review.improve)}</textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📊 本周进度</div>
+      <div class="progress-wrap">
+        <div class="progress-label"><span>本周任务完成率</span><span>${weekRate}%</span></div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${weekRate}%"></div></div>
+      </div>
+    </div>
+  `;
+}
+
+function addTodo() {
+  const input = document.getElementById('todo-input');
+  const priority = document.getElementById('todo-priority').value;
+  if (!input.value.trim()) return;
+  DB.data.plan.todos.push({ id: Utils.uid(), text: input.value.trim(), priority, done: false });
+  DB.save();
+  renderPage('plan');
+}
+function toggleTodo(id) {
+  const t = DB.data.plan.todos.find(x => x.id === id);
+  if (t) { t.done = !t.done; DB.save(); renderPage('plan'); }
+}
+function deleteTodo(id) {
+  DB.data.plan.todos = DB.data.plan.todos.filter(x => x.id !== id);
+  DB.save(); renderPage('plan');
+}
+function addTimeline() {
+  const time = document.getElementById('timeline-time').value.trim();
+  const text = document.getElementById('timeline-text').value.trim();
+  if (!time || !text) return;
+  DB.data.plan.timeline.push({ id: Utils.uid(), time, text });
+  DB.save(); renderPage('plan');
+}
+function deleteTimeline(id) {
+  DB.data.plan.timeline = DB.data.plan.timeline.filter(x => x.id !== id);
+  DB.save(); renderPage('plan');
+}
+function saveReview() {
+  const todayKey = Utils.todayKey();
+  DB.data.plan.reviews[todayKey] = {
+    good: document.getElementById('review-good').value,
+    improve: document.getElementById('review-improve').value,
+  };
+  DB.save();
+}
+
+/* ========================================================================
+   通用阶段系统渲染
+   ======================================================================== */
+const MODULE_CONFIG = {
+  shop: {
+    title: '💎 耳钉网店（一件代发）',
+    subtitle: '从0到1开店全流程',
+    stages: ['平台搭建','选品上架','日常运营','推广引流','优化复购'],
+    stageDesc: [
+      '今天决定在哪个平台开店（淘宝/拼多多/抖音小店），注册账号，完成实名认证，设置店铺基本信息',
+      '今天在1688/拼多多批发版找10款潜力耳钉，对比3家供应商的价格、起批量、发货时效，选出3款上架，写好标题和详情页文案',
+      '今天优化3款商品的五张主图，设置好运费模板和自动回复话术，处理客户咨询，记录今天的访客和订单数据',
+      '今天在小红书发1篇耳钉种草笔记（配图+链接），学习平台推广工具（如淘宝直通车/抖音豆荚）的玩法，设置一个低预算推广计划',
+      '今天分析近7天数据（哪个款卖最好/哪个款退货高），联系供应商谈更低价格或新款样品，制定老客户复购活动方案',
+    ],
+  },
+  english: {
+    title: '📝 六级高分计划',
+    subtitle: '单词→专项→真题→复盘→冲刺',
+    stages: ['单词储备','专项训练','真题刷题','错题复盘','全真冲刺'],
+    stageDesc: [
+      '背50个新词（核心高频词）+ 复习前日旧词 + 听20分钟慢速VOA',
+      '做1套真题听力（全做完再对答案）+ 精读2篇仔细阅读（逐句分析）',
+      '限时做1套完整真题（听力+阅读+翻译+作文全部写完）',
+      '整理最近3套真题错题，分类统计（词汇问题/逻辑问题/粗心），重做错题',
+      '每天上午9点全真模拟1套（严格计时）+ 背2篇作文模板',
+    ],
+  },
+  bass: {
+    title: '🎸 贝斯训练体系',
+    subtitle: '从基础机能到综合运用',
+    stages: ['基础机能','节奏感建立','指板熟悉','技巧拓展','综合运用'],
+    stageDesc: [
+      '右手交替拨弦（空弦）10分钟，左手独立抬指按弦（爬格子）15分钟，左右手配合音阶上行下行10分钟，总计35分钟',
+      '跟节拍器练四分/八分/十六分音符切换10分钟，练三连音节奏型10分钟，练附点/切分节奏10分钟，练重音移位练习10分钟，总计40分钟',
+      '练一个八度内自然大调音阶（12个调每天换1个）15分钟，练五声音阶指型15分钟，练跨弦音阶模进10分钟，总计40分钟',
+      '练滑音/击弦/勾弦技巧15分钟，练点弦入门（单手/双手）10分钟，练slap基础（拇指击弦+食指勾弦）15分钟，总计40分钟',
+      '练音阶+节奏+技巧组合即兴练习15分钟，练不同风格律动（流行/摇滚/放克）各10分钟，自己录一段练习回听并自评改进点15分钟，总计50分钟',
+    ],
+  },
+  embedded: {
+    title: '🔧 嵌入式实战',
+    subtitle: 'C语言→驱动→项目→简历→面试',
+    stages: ['C语言强化','外设驱动','项目实战','简历作品集','投递面试'],
+    stageDesc: [
+      '今天手写链表（增删改查）代码 + LeetCode简单题2道（用C语言）',
+      '今天调通GPIO按键中断 + UART串口打印 + 看时序图写I2C读取传感器数据',
+      '今天把当前项目的核心功能调通（如智能温控风扇的PID算法）/ 或开始一个新项目的硬件搭建',
+      '今天整理已完成项目的技术文档（原理图+代码结构+效果图）+ 写一篇项目技术博客',
+      '今天投3家公司的嵌入式实习岗 + 背5道高频面试八股 + 整理项目讲解逐字稿',
+    ],
+  },
+};
+
+function renderStageBar(module) {
+  const cfg = MODULE_CONFIG[module];
+  const cur = DB.data.stages[module];
+  return `
+    <div class="stage-bar">
+      ${cfg.stages.map((name, i) => {
+        const stageNum = i + 1;
+        let cls = '';
+        if (stageNum < cur) cls = 'done';
+        else if (stageNum === cur) cls = 'current';
+        return `<div class="stage-step ${cls}">
+          <span class="num">${stageNum}</span>
+          <span class="name">${name}</span>
+        </div>`;
+      }).join('')}
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;">
+      <div style="color:var(--subtitle-color);font-size:14px;">
+        当前：第${cur}阶段 · ${cfg.stages[cur-1] || '已通关'}
+      </div>
+      <button class="stage-upgrade-btn" ${cur >= 5 ? 'disabled' : ''} onclick="upgradeStage('${module}')">
+        ${cur >= 5 ? '已通关 🎉' : '升级到下一阶段 →'}
+      </button>
+    </div>
+  `;
+}
+
+function upgradeStage(module) {
+  if (DB.data.stages[module] >= 5) return;
+  DB.data.stages[module]++;
+  DB.save();
+  const cfg = MODULE_CONFIG[module];
+  const newStage = DB.data.stages[module];
+  showCelebrate(`🎉 豆豆进入【${cfg.stages[newStage-1]}】阶段！继续冲！`);
+  setTimeout(() => closeCelebrate(), 3000);
+  renderPage(module);
+}
+
+/* ========================================================================
+   耳钉网店模块
+   ======================================================================== */
+function renderShop() {
+  const s = DB.data.shop;
+  const todayKey = Utils.todayKey();
+  const todayData = s.dailyData[todayKey] || { visitors:'', orders:'', revenue:'', inquiries:'' };
+  const progress = calcModuleProgress('shop');
+
+  return `
+    <div class="page-header">
+      <div>
+        <div class="page-title">${MODULE_CONFIG.shop.title}</div>
+        <div class="page-subtitle">${MODULE_CONFIG.shop.subtitle}</div>
+      </div>
+      <div style="text-align:right;">
+        <div class="big-number">${progress}<span class="unit">%</span></div>
+        <div style="font-size:12px;color:var(--muted-color);">通关进度</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🏆 阶段进度</div>
+      ${renderStageBar('shop')}
+    </div>
+
+    <div class="card">
+      <div class="card-title">📌 今日行动指令</div>
+      <div style="padding:12px;background:rgba(108,108,255,0.06);border-radius:var(--radius-sm);font-size:14px;line-height:1.8;">
+        ${MODULE_CONFIG.shop.stageDesc[DB.data.stages.shop-1] || '已通关，继续保持！'}
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">🏪 每日店铺数据</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div class="field-group"><label>今日访客</label><input type="number" id="shop-visitors" value="${todayData.visitors}" onchange="saveShopData()"></div>
+          <div class="field-group"><label>今日订单</label><input type="number" id="shop-orders" value="${todayData.orders}" onchange="saveShopData()"></div>
+          <div class="field-group"><label>今日收入(元)</label><input type="number" id="shop-revenue" value="${todayData.revenue}" onchange="saveShopData()"></div>
+          <div class="field-group"><label>咨询人数</label><input type="number" id="shop-inquiries" value="${todayData.inquiries}" onchange="saveShopData()"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">⚠️ 待优化事项</div>
+        <div style="display:flex;gap:8px;margin-bottom:12px;">
+          <input type="text" id="opt-input" placeholder="如：主图不够吸引人" onkeydown="if(event.key==='Enter')addShopOpt()">
+          <button class="btn" onclick="addShopOpt()">记</button>
+        </div>
+        ${s.optimizations.map(o => `
+          <div style="padding:8px 0;border-bottom:1px solid var(--divider);display:flex;justify-content:space-between;">
+            <span>${Utils.escape(o.text)}</span>
+            <span style="font-size:11px;color:var(--muted-color);">${Utils.formatDate(o.date)}</span>
+          </div>
+        `).join('') || '<div style="color:var(--muted-color);text-align:center;padding:12px;">暂无</div>'}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🏭 供应商信息库</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1fr 1fr auto;gap:8px;margin-bottom:12px;">
+        <input type="text" id="sup-name" placeholder="供应商名称">
+        <input type="text" id="sup-platform" placeholder="平台" value="1688">
+        <input type="text" id="sup-style" placeholder="主营风格">
+        <input type="number" id="sup-moq" placeholder="起批量">
+        <input type="text" id="sup-delivery" placeholder="发货时效">
+        <input type="text" id="sup-contact" placeholder="联系方式">
+        <button class="btn" onclick="addSupplier()">添加</button>
+      </div>
+      <table>
+        <thead><tr><th>名称</th><th>平台</th><th>风格</th><th>起批量</th><th>发货</th><th>联系方式</th><th>操作</th></tr></thead>
+        <tbody>
+          ${s.suppliers.map(sup => `<tr>
+            <td>${Utils.escape(sup.name)}</td><td>${Utils.escape(sup.platform)}</td>
+            <td>${Utils.escape(sup.style)}</td><td>${Utils.escape(sup.moq)}</td>
+            <td>${Utils.escape(sup.delivery)}</td><td>${Utils.escape(sup.contact)}</td>
+            <td><button class="btn btn-sm danger" onclick="deleteSupplier('${sup.id}')">删</button></td>
+          </tr>`).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted-color);">暂无</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🛍️ 选品池</div>
+      <div style="display:grid;grid-template-columns:2fr 2fr 1fr 1fr 2fr auto;gap:8px;margin-bottom:12px;">
+        <input type="text" id="prod-name" placeholder="款式名称">
+        <input type="text" id="prod-link" placeholder="供应商链接">
+        <input type="number" id="prod-cost" placeholder="成本价">
+        <input type="number" id="prod-price" placeholder="预估售价">
+        <input type="text" id="prod-note" placeholder="备注">
+        <button class="btn" onclick="addProduct()">添加</button>
+      </div>
+      <table>
+        <thead><tr><th>款式</th><th>链接</th><th>成本</th><th>预估售价</th><th>备注</th><th>操作</th></tr></thead>
+        <tbody>
+          ${s.products.map(p => `<tr>
+            <td>${Utils.escape(p.name)}</td>
+            <td>${p.link ? `<a href="${Utils.escape(p.link)}" target="_blank" style="color:#9999ff;">查看</a>` : '-'}</td>
+            <td>¥${Utils.escape(p.cost)}</td><td>¥${Utils.escape(p.price)}</td>
+            <td>${Utils.escape(p.note)}</td>
+            <td><button class="btn btn-sm danger" onclick="deleteProduct('${p.id}')">删</button></td>
+          </tr>`).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted-color);">暂无</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">📦 商品上架清单</div>
+        <div style="display:grid;grid-template-columns:2fr 2fr 1fr 1fr 1fr auto;gap:8px;margin-bottom:12px;">
+          <input type="text" id="list-name" placeholder="商品名称">
+          <input type="text" id="list-link" placeholder="链接">
+          <input type="date" id="list-date" value="${Utils.today()}">
+          <input type="number" id="list-price" placeholder="定价">
+          <input type="number" id="list-sales" placeholder="销量">
+          <button class="btn" onclick="addListing()">添加</button>
+        </div>
+        <table>
+          <thead><tr><th>名称</th><th>定价</th><th>销量</th><th>上架日</th><th>操作</th></tr></thead>
+          <tbody>
+            ${s.listings.map(l => `<tr>
+              <td>${Utils.escape(l.name)}</td><td>¥${Utils.escape(l.price)}</td>
+              <td>${Utils.escape(l.sales)}</td><td>${Utils.formatDate(l.date)}</td>
+              <td><button class="btn btn-sm danger" onclick="deleteListing('${l.id}')">删</button></td>
+            </tr>`).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted-color);">暂无</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📣 推广内容库</div>
+        <div style="display:flex;gap:8px;margin-bottom:12px;">
+          <input type="text" id="prom-content" placeholder="种草文案...">
+          <input type="text" id="prom-effect" placeholder="效果如何" style="width:80px;">
+          <button class="btn" onclick="addPromotion()">存</button>
+        </div>
+        ${s.promotions.map(p => `
+          <div style="padding:8px 0;border-bottom:1px solid var(--divider);">
+            <div>${Utils.escape(p.content)}</div>
+            <div style="font-size:12px;color:var(--muted-color);margin-top:4px;">${Utils.formatDate(p.date)} · 效果：${Utils.escape(p.effect)}</div>
+          </div>
+        `).join('') || '<div style="color:var(--muted-color);text-align:center;padding:12px;">暂无</div>'}
+      </div>
+    </div>
+  `;
+}
+
+function saveShopData() {
+  const todayKey = Utils.todayKey();
+  DB.data.shop.dailyData[todayKey] = {
+    visitors: document.getElementById('shop-visitors').value,
+    orders: document.getElementById('shop-orders').value,
+    revenue: document.getElementById('shop-revenue').value,
+    inquiries: document.getElementById('shop-inquiries').value,
+  };
+  DB.save();
+  showToast('店铺数据已记录 💎');
+}
+function addShopOpt() {
+  const v = document.getElementById('opt-input').value.trim();
+  if (!v) return;
+  DB.data.shop.optimizations.push({ id: Utils.uid(), text: v, date: Utils.today() });
+  DB.save(); renderPage('shop');
+}
+function addSupplier() {
+  DB.data.shop.suppliers.push({
+    id: Utils.uid(),
+    name: document.getElementById('sup-name').value.trim(),
+    platform: document.getElementById('sup-platform').value.trim(),
+    style: document.getElementById('sup-style').value.trim(),
+    moq: document.getElementById('sup-moq').value.trim(),
+    delivery: document.getElementById('sup-delivery').value.trim(),
+    contact: document.getElementById('sup-contact').value.trim(),
+  });
+  DB.save(); renderPage('shop');
+}
+function deleteSupplier(id) {
+  DB.data.shop.suppliers = DB.data.shop.suppliers.filter(x => x.id !== id);
+  DB.save(); renderPage('shop');
+}
+function addProduct() {
+  DB.data.shop.products.push({
+    id: Utils.uid(),
+    name: document.getElementById('prod-name').value.trim(),
+    link: document.getElementById('prod-link').value.trim(),
+    cost: document.getElementById('prod-cost').value.trim(),
+    price: document.getElementById('prod-price').value.trim(),
+    note: document.getElementById('prod-note').value.trim(),
+  });
+  DB.save(); renderPage('shop');
+}
+function deleteProduct(id) {
+  DB.data.shop.products = DB.data.shop.products.filter(x => x.id !== id);
+  DB.save(); renderPage('shop');
+}
+function addListing() {
+  DB.data.shop.listings.push({
+    id: Utils.uid(),
+    name: document.getElementById('list-name').value.trim(),
+    link: document.getElementById('list-link').value.trim(),
+    date: document.getElementById('list-date').value,
+    price: document.getElementById('list-price').value.trim(),
+    sales: document.getElementById('list-sales').value.trim(),
+  });
+  DB.save(); renderPage('shop');
+}
+function deleteListing(id) {
+  DB.data.shop.listings = DB.data.shop.listings.filter(x => x.id !== id);
+  DB.save(); renderPage('shop');
+}
+function addPromotion() {
+  DB.data.shop.promotions.push({
+    id: Utils.uid(),
+    content: document.getElementById('prom-content').value.trim(),
+    effect: document.getElementById('prom-effect').value.trim(),
+    date: Utils.today(),
+  });
+  DB.save(); renderPage('shop');
+}
+
+/* ========================================================================
+   六级英语模块
+   ======================================================================== */
+function renderEnglish() {
+  const e = DB.data.english;
+  const todayKey = Utils.todayKey();
+  const wordRec = e.wordRecords[todayKey] || { new:'', review:'' };
+  const examDiff = Utils.dayDiff(e.examDate);
+  const progress = calcModuleProgress('english');
+
+  // 分数预测
+  const recent3 = e.scores.slice(-3);
+  let predText = '暂无数据，先做几套真题吧';
+  if (recent3.length > 0) {
+    const avg = Math.round(recent3.reduce((s,x) => s + (parseFloat(x.total)||0), 0) / recent3.length);
+    const diff = 550 - avg;
+    predText = `当前约 ${avg} 分，距离550还差 ${diff > 0 ? diff : 0} 分`;
+  }
+
+  // 薄弱标签
+  const weakTags = [];
+  if (recent3.length >= 2) {
+    const avgListen = recent3.reduce((s,x) => s + (parseFloat(x.listening)||0), 0) / recent3.length;
+    const avgRead = recent3.reduce((s,x) => s + (parseFloat(x.reading)||0), 0) / recent3.length;
+    if (avgListen < 150) weakTags.push('听力正确率偏低');
+    if (avgRead < 180) weakTags.push('阅读待加强');
+  }
+
+  return `
+    <div class="page-header">
+      <div>
+        <div class="page-title">${MODULE_CONFIG.english.title}</div>
+        <div class="page-subtitle">${MODULE_CONFIG.english.subtitle}</div>
+      </div>
+      <div style="text-align:right;">
+        <div class="big-number" style="color:${examDiff<=30?'var(--undone-color)':'var(--title-color)'}">${examDiff}<span class="unit">天</span></div>
+        <div style="font-size:12px;color:var(--muted-color);">距六级考试</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🏆 阶段进度</div>
+      ${renderStageBar('english')}
+      <div style="margin-top:12px;">
+        <label>考试日期</label>
+        <input type="date" id="exam-date" value="${e.examDate}" onchange="updateExamDate()" style="width:200px;">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📌 今日行动指令</div>
+      <div style="padding:12px;background:rgba(108,108,255,0.06);border-radius:var(--radius-sm);font-size:14px;line-height:1.8;">
+        ${MODULE_CONFIG.english.stageDesc[DB.data.stages.english-1] || '已通关，保持语感！'}
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">✅ 四大部分打卡</div>
+        <div class="checklist">
+          ${['听力','阅读','翻译','作文'].map((part, i) => {
+            const key = `english_part_${i}`;
+            const checks = DB.data.dailyChecks[todayKey] || {};
+            const done = checks[key]?.done;
+            return `<div class="check-item ${done?'done':''}" onclick="toggleCheck('${key}', event)">
+              <div class="check-box">${done?'✓':''}</div>
+              <span class="check-text">${part}</span>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📚 今日单词记录</div>
+        <div class="grid-2">
+          <div class="field-group"><label>新词（个）</label><input type="number" id="word-new" value="${wordRec.new}" onchange="saveWordRecord()"></div>
+          <div class="field-group"><label>复习（个）</label><input type="number" id="word-review" value="${wordRec.review}" onchange="saveWordRecord()"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📊 真题成绩库</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1fr auto;gap:8px;margin-bottom:12px;">
+        <input type="number" id="score-total" placeholder="总分">
+        <input type="number" id="score-listen" placeholder="听力分">
+        <input type="number" id="score-read" placeholder="阅读分">
+        <input type="number" id="score-trans" placeholder="翻译作文分">
+        <input type="date" id="score-date" value="${Utils.today()}">
+        <button class="btn" onclick="addScore()">记录</button>
+      </div>
+      <table>
+        <thead><tr><th>日期</th><th>总分</th><th>听力</th><th>阅读</th><th>翻译作文</th><th>操作</th></tr></thead>
+        <tbody>
+          ${e.scores.map(s => `<tr>
+            <td>${Utils.formatDate(s.date)}</td><td>${Utils.escape(s.total)}</td>
+            <td>${Utils.escape(s.listening)}</td><td>${Utils.escape(s.reading)}</td>
+            <td>${Utils.escape(s.transWriting)}</td>
+            <td><button class="btn btn-sm danger" onclick="deleteScore('${s.id}')">删</button></td>
+          </tr>`).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted-color);">暂无成绩</td></tr>'}
+        </tbody>
+      </table>
+      <div style="margin-top:12px;padding:12px;background:rgba(78,205,196,0.06);border-radius:var(--radius-sm);">
+        <strong style="color:var(--done-color);">分数预测：</strong>${predText}
+      </div>
+      ${weakTags.length > 0 ? `<div style="margin-top:8px;">${weakTags.map(t => `<span class="tag tag-urgent">${t}</span>`).join('')}</div>` : ''}
+    </div>
+
+    <div class="card">
+      <div class="card-title">❌ 错题分析本</div>
+      <div style="display:grid;grid-template-columns:1fr 2fr 2fr auto;gap:8px;margin-bottom:12px;">
+        <select id="err-type">
+          <option value="词汇">词汇</option>
+          <option value="逻辑">逻辑</option>
+          <option value="粗心">粗心</option>
+          <option value="时间不够">时间不够</option>
+        </select>
+        <input type="text" id="err-reason" placeholder="具体错因">
+        <input type="text" id="err-strategy" placeholder="下次对策">
+        <button class="btn" onclick="addError()">记录</button>
+      </div>
+      ${e.errors.map(err => `
+        <div style="padding:10px 0;border-bottom:1px solid var(--divider);">
+          <span class="tag tag-urgent">${Utils.escape(err.type)}</span>
+          <span style="margin-left:8px;">错因：${Utils.escape(err.reason)}</span>
+          <div style="font-size:13px;color:var(--done-color);margin-top:4px;">对策：${Utils.escape(err.strategy)}</div>
+          <span style="font-size:11px;color:var(--muted-color);">${Utils.formatDate(err.date)}</span>
+          <button class="btn btn-sm danger" onclick="deleteError('${err.id}')" style="float:right;">删</button>
+        </div>
+      `).join('') || '<div style="color:var(--muted-color);text-align:center;padding:12px;">暂无错题</div>'}
+    </div>
+  `;
+}
+
+function updateExamDate() {
+  DB.data.english.examDate = document.getElementById('exam-date').value;
+  DB.save(); renderPage('english');
+}
+function saveWordRecord() {
+  const todayKey = Utils.todayKey();
+  DB.data.english.wordRecords[todayKey] = {
+    new: document.getElementById('word-new').value,
+    review: document.getElementById('word-review').value,
+  };
+  DB.save();
+}
+function addScore() {
+  DB.data.english.scores.push({
+    id: Utils.uid(),
+    total: document.getElementById('score-total').value,
+    listening: document.getElementById('score-listen').value,
+    reading: document.getElementById('score-read').value,
+    transWriting: document.getElementById('score-trans').value,
+    date: document.getElementById('score-date').value,
+  });
+  DB.save(); renderPage('english');
+}
+function deleteScore(id) {
+  DB.data.english.scores = DB.data.english.scores.filter(x => x.id !== id);
+  DB.save(); renderPage('english');
+}
+function addError() {
+  DB.data.english.errors.push({
+    id: Utils.uid(),
+    type: document.getElementById('err-type').value,
+    reason: document.getElementById('err-reason').value.trim(),
+    strategy: document.getElementById('err-strategy').value.trim(),
+    date: Utils.today(),
+  });
+  DB.save(); renderPage('english');
+}
+function deleteError(id) {
+  DB.data.english.errors = DB.data.english.errors.filter(x => x.id !== id);
+  DB.save(); renderPage('english');
+}
+
+/* ========================================================================
+   贝斯训练模块
+   ======================================================================== */
+function renderBass() {
+  const b = DB.data.bass;
+  const todayKey = Utils.todayKey();
+  const practice = b.practiceRecords[todayKey] || { duration:'', bpm:'', score:'' };
+  const progress = calcModuleProgress('bass');
+
+  return `
+    <div class="page-header">
+      <div>
+        <div class="page-title">${MODULE_CONFIG.bass.title}</div>
+        <div class="page-subtitle">${MODULE_CONFIG.bass.subtitle}</div>
+      </div>
+      <div style="text-align:right;">
+        <div class="big-number">${progress}<span class="unit">%</span></div>
+        <div style="font-size:12px;color:var(--muted-color);">通关进度</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🏆 阶段进度</div>
+      ${renderStageBar('bass')}
+    </div>
+
+    <div class="card">
+      <div class="card-title">📌 今日行动指令</div>
+      <div style="padding:12px;background:rgba(108,108,255,0.06);border-radius:var(--radius-sm);font-size:14px;line-height:1.8;">
+        ${MODULE_CONFIG.bass.stageDesc[DB.data.stages.bass-1] || '已通关，继续保持律动！'}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🎵 今日练习打卡</div>
+      <div class="grid-3">
+        <div class="field-group"><label>练习总时长（分钟）</label><input type="number" id="bass-duration" value="${practice.duration}" onchange="savePractice()"></div>
+        <div class="field-group"><label>节拍器速度（BPM）</label><input type="number" id="bass-bpm" value="${practice.bpm}" onchange="savePractice()"></div>
+        <div class="field-group"><label>自评分数（1-10）</label><input type="number" id="bass-score" min="1" max="10" value="${practice.score}" onchange="savePractice()"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🌳 技能树</div>
+      <div class="skill-tree">
+        ${b.skills.map((skill, i) => {
+          const unlocked = b.unlockedSkills.includes(skill);
+          return `
+            <span class="skill-node ${unlocked?'unlocked':''}" onclick="toggleSkill('${skill}')">${unlocked?'✅':'🔒'} ${skill}</span>
+            ${i < b.skills.length-1 ? '<span class="skill-arrow">→</span>' : ''}
+          `;
+        }).join('')}
+      </div>
+      <div style="margin-top:8px;font-size:12px;color:var(--muted-color);">点击节点切换解锁状态</div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">📈 每日速度记录</div>
+        <table>
+          <thead><tr><th>日期</th><th>时长(分)</th><th>BPM</th><th>自评</th></tr></thead>
+          <tbody>
+            ${Object.entries(b.practiceRecords).sort((a,b) => b[0].localeCompare(a[0])).map(([date, p]) => `
+              <tr><td>${Utils.formatDate(date)}</td><td>${Utils.escape(p.duration)}</td><td>${Utils.escape(p.bpm)}</td><td>${Utils.escape(p.score)}</td></tr>
+            `).join('') || '<tr><td colspan="4" style="text-align:center;color:var(--muted-color);">暂无记录</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-title">⚠️ 弱点追踪</div>
+        <div style="display:flex;gap:8px;margin-bottom:12px;">
+          <input type="text" id="weak-input" placeholder="如：三连音不稳" onkeydown="if(event.key==='Enter')addWeakness()">
+          <button class="btn" onclick="addWeakness()">记录</button>
+        </div>
+        ${b.weaknesses.map(w => `
+          <div style="padding:8px 0;border-bottom:1px solid var(--divider);display:flex;justify-content:space-between;">
+            <span>${Utils.escape(w.text)}</span>
+            <button class="btn btn-sm success" onclick="deleteWeakness('${w.id}')">已克服</button>
+          </div>
+        `).join('') || '<div style="color:var(--muted-color);text-align:center;padding:12px;">暂无弱点</div>'}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🎙️ 录音复盘</div>
+      <div style="display:flex;gap:8px;margin-bottom:12px;">
+        <input type="text" id="rec-note" placeholder="如：今天手比较紧，节奏比上周稳" onkeydown="if(event.key==='Enter')addRecording()">
+        <button class="btn" onclick="addRecording()">记录</button>
+      </div>
+      ${b.recordings.map(r => `
+        <div style="padding:8px 0;border-bottom:1px solid var(--divider);">
+          <span>${Utils.escape(r.note)}</span>
+          <span style="float:right;font-size:11px;color:var(--muted-color);">${Utils.formatDate(r.date)}</span>
+          <button class="btn btn-sm danger" onclick="deleteRecording('${r.id}')" style="float:right;margin-left:8px;">删</button>
+        </div>
+      `).join('') || '<div style="color:var(--muted-color);text-align:center;padding:12px;">暂无录音记录</div>'}
+    </div>
+  `;
+}
+
+function savePractice() {
+  const todayKey = Utils.todayKey();
+  DB.data.bass.practiceRecords[todayKey] = {
+    duration: document.getElementById('bass-duration').value,
+    bpm: document.getElementById('bass-bpm').value,
+    score: document.getElementById('bass-score').value,
+  };
+  DB.save();
+}
+function toggleSkill(skill) {
+  const idx = DB.data.bass.unlockedSkills.indexOf(skill);
+  if (idx >= 0) DB.data.bass.unlockedSkills.splice(idx, 1);
+  else DB.data.bass.unlockedSkills.push(skill);
+  DB.save(); renderPage('bass');
+}
+function addWeakness() {
+  const v = document.getElementById('weak-input').value.trim();
+  if (!v) return;
+  DB.data.bass.weaknesses.push({ id: Utils.uid(), text: v, date: Utils.today() });
+  DB.save(); renderPage('bass');
+}
+function deleteWeakness(id) {
+  DB.data.bass.weaknesses = DB.data.bass.weaknesses.filter(x => x.id !== id);
+  DB.save(); renderPage('bass');
+}
+function addRecording() {
+  const v = document.getElementById('rec-note').value.trim();
+  if (!v) return;
+  DB.data.bass.recordings.push({ id: Utils.uid(), note: v, date: Utils.today() });
+  DB.save(); renderPage('bass');
+}
+function deleteRecording(id) {
+  DB.data.bass.recordings = DB.data.bass.recordings.filter(x => x.id !== id);
+  DB.save(); renderPage('bass');
+}
+
+/* ========================================================================
+   嵌入式实战模块
+   ======================================================================== */
+function renderEmbedded() {
+  const e = DB.data.embedded;
+  const todayKey = Utils.todayKey();
+  const todayProgress = e.progress[todayKey] || { text:'', percent:'' };
+  const progress = calcModuleProgress('embedded');
+  const qaCategories = ['中断','内存管理','协议(I2C/SPI/UART)','RTOS','编译链接'];
+
+  return `
+    <div class="page-header">
+      <div>
+        <div class="page-title">${MODULE_CONFIG.embedded.title}</div>
+        <div class="page-subtitle">${MODULE_CONFIG.embedded.subtitle}</div>
+      </div>
+      <div style="text-align:right;">
+        <div class="big-number">${progress}<span class="unit">%</span></div>
+        <div style="font-size:12px;color:var(--muted-color);">通关进度</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🏆 阶段进度</div>
+      ${renderStageBar('embedded')}
+    </div>
+
+    <div class="card">
+      <div class="card-title">📌 今日行动指令</div>
+      <div style="padding:12px;background:rgba(108,108,255,0.06);border-radius:var(--radius-sm);font-size:14px;line-height:1.8;">
+        ${MODULE_CONFIG.embedded.stageDesc[DB.data.stages.embedded-1] || '已通关，准备面试！'}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📁 项目库</div>
+      <div style="display:grid;grid-template-columns:2fr 1fr 2fr auto;gap:8px;margin-bottom:12px;">
+        <input type="text" id="proj-name" placeholder="项目名称">
+        <select id="proj-status">
+          <option value="规划">规划</option>
+          <option value="进行中">进行中</option>
+          <option value="已完成">已完成</option>
+          <option value="已写进简历">已写进简历</option>
+        </select>
+        <input type="text" id="proj-tech" placeholder="技术栈标签（逗号分隔）">
+        <button class="btn" onclick="addProject()">添加</button>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:12px;">
+        ${e.projects.map(p => `
+          <div style="background:rgba(255,255,255,0.03);border:1px solid var(--divider);border-radius:var(--radius-sm);padding:12px;width:240px;">
+            <div style="font-weight:600;color:var(--title-color);margin-bottom:6px;">${Utils.escape(p.name)}</div>
+            <span class="tag ${p.status==='已完成'||p.status==='已写进简历'?'tag-green':'tag-purple'}">${Utils.escape(p.status)}</span>
+            <div style="margin-top:6px;font-size:12px;color:var(--muted-color);">
+              ${(p.techStack||'').split(',').map(t => `<span class="tag tag-purple">${Utils.escape(t.trim())}</span>`).join('')}
+            </div>
+            <button class="btn btn-sm danger" onclick="deleteProject('${p.id}')" style="margin-top:8px;">删除</button>
+          </div>
+        `).join('') || '<div style="color:var(--muted-color);text-align:center;padding:12px;">暂无项目</div>'}
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">📝 每日进度记录</div>
+        <div class="field-group"><label>今天做了什么</label></div>
+        <input type="text" id="prog-text" placeholder="如：调通了PID算法" value="${todayProgress.text}" style="margin-bottom:8px;">
+        <div style="display:flex;gap:8px;align-items:end;">
+          <div class="field-group" style="flex:1;"><label>进度百分比</label><input type="number" id="prog-percent" value="${todayProgress.percent}" min="0" max="100"></div>
+          <button class="btn" onclick="saveEmbeddedProgress()">保存</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🐛 Bug日志</div>
+        <div style="display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:8px;">
+          <input type="text" id="bug-problem" placeholder="踩了什么坑">
+          <input type="text" id="bug-debug" placeholder="怎么排查的">
+          <input type="text" id="bug-solution" placeholder="怎么解决的">
+        </div>
+        <button class="btn" onclick="addBug()" style="margin-bottom:12px;">记录Bug</button>
+        ${e.bugs.map(b => `
+          <div style="padding:10px;background:rgba(255,107,107,0.04);border:1px solid rgba(255,107,107,0.1);border-radius:var(--radius-sm);margin-bottom:8px;">
+            <div><strong style="color:var(--undone-color);">问题：</strong>${Utils.escape(b.problem)}</div>
+            <div style="font-size:13px;"><strong>排查：</strong>${Utils.escape(b.debug)}</div>
+            <div style="font-size:13px;color:var(--done-color);"><strong>解决：</strong>${Utils.escape(b.solution)}</div>
+            <div style="font-size:11px;color:var(--muted-color);margin-top:4px;">${Utils.formatDate(b.date)}
+              <button class="btn btn-sm danger" onclick="deleteBug('${b.id}')" style="float:right;">删</button>
+            </div>
+          </div>
+        `).join('') || '<div style="color:var(--muted-color);text-align:center;padding:12px;">暂无Bug记录</div>'}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📖 面试八股文库</div>
+      <div style="display:grid;grid-template-columns:1fr 2fr 3fr auto;gap:8px;margin-bottom:12px;">
+        <select id="qa-category">
+          ${qaCategories.map(c => `<option value="${c}">${c}</option>`).join('')}
+        </select>
+        <input type="text" id="qa-question" placeholder="面试题">
+        <input type="text" id="qa-understanding" placeholder="你的理解">
+        <button class="btn" onclick="addQA()">记录</button>
+      </div>
+      ${qaCategories.map(cat => {
+        const items = e.qa.filter(q => q.category === cat);
+        if (items.length === 0) return '';
+        return `<div style="margin-bottom:12px;">
+          <div style="color:var(--subtitle-color);font-size:13px;margin-bottom:6px;">${cat}</div>
+          ${items.map(q => `
+            <div style="padding:6px 0;border-bottom:1px solid var(--divider);">
+              <strong>Q：${Utils.escape(q.question)}</strong>
+              <div style="font-size:13px;color:var(--muted-color);">A：${Utils.escape(q.understanding)}</div>
+              <button class="btn btn-sm danger" onclick="deleteQA('${q.id}')" style="float:right;">删</button>
+            </div>
+          `).join('')}
+        </div>`;
+      }).join('') || '<div style="color:var(--muted-color);text-align:center;padding:12px;">暂无</div>'}
+    </div>
+
+    <div class="card">
+      <div class="card-title">💼 投递追踪表</div>
+      <div style="display:grid;grid-template-columns:1.5fr 1.5fr 1fr 1fr 2fr auto;gap:8px;margin-bottom:12px;">
+        <input type="text" id="app-company" placeholder="公司">
+        <input type="text" id="app-position" placeholder="岗位">
+        <input type="date" id="app-date" value="${Utils.today()}">
+        <select id="app-status">
+          <option value="已投">已投</option>
+          <option value="初筛">初筛</option>
+          <option value="面试">面试</option>
+          <option value="Offer">Offer</option>
+          <option value="拒信">拒信</option>
+        </select>
+        <input type="text" id="app-note" placeholder="备注">
+        <button class="btn" onclick="addApplication()">添加</button>
+      </div>
+      <table>
+        <thead><tr><th>公司</th><th>岗位</th><th>投递日</th><th>状态</th><th>备注</th><th>操作</th></tr></thead>
+        <tbody>
+          ${e.applications.map(a => {
+            const statusTag = a.status==='Offer'?'tag-green':a.status==='拒信'?'tag-urgent':'tag-purple';
+            return `<tr>
+              <td>${Utils.escape(a.company)}</td><td>${Utils.escape(a.position)}</td>
+              <td>${Utils.formatDate(a.date)}</td>
+              <td><span class="tag ${statusTag}">${Utils.escape(a.status)}</span></td>
+              <td>${Utils.escape(a.note)}</td>
+              <td><button class="btn btn-sm danger" onclick="deleteApplication('${a.id}')">删</button></td>
+            </tr>`;
+          }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted-color);">暂无投递记录</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function addProject() {
+  DB.data.embedded.projects.push({
+    id: Utils.uid(),
+    name: document.getElementById('proj-name').value.trim(),
+    status: document.getElementById('proj-status').value,
+    techStack: document.getElementById('proj-tech').value.trim(),
+  });
+  DB.save(); renderPage('embedded');
+}
+function deleteProject(id) {
+  DB.data.embedded.projects = DB.data.embedded.projects.filter(x => x.id !== id);
+  DB.save(); renderPage('embedded');
+}
+function saveEmbeddedProgress() {
+  const todayKey = Utils.todayKey();
+  DB.data.embedded.progress[todayKey] = {
+    text: document.getElementById('prog-text').value,
+    percent: document.getElementById('prog-percent').value,
+  };
+  DB.save();
+  showToast('进度已记录 🔧');
+}
+function addBug() {
+  DB.data.embedded.bugs.push({
+    id: Utils.uid(),
+    problem: document.getElementById('bug-problem').value.trim(),
+    debug: document.getElementById('bug-debug').value.trim(),
+    solution: document.getElementById('bug-solution').value.trim(),
+    date: Utils.today(),
+  });
+  DB.save(); renderPage('embedded');
+}
+function deleteBug(id) {
+  DB.data.embedded.bugs = DB.data.embedded.bugs.filter(x => x.id !== id);
+  DB.save(); renderPage('embedded');
+}
+function addQA() {
+  DB.data.embedded.qa.push({
+    id: Utils.uid(),
+    category: document.getElementById('qa-category').value,
+    question: document.getElementById('qa-question').value.trim(),
+    understanding: document.getElementById('qa-understanding').value.trim(),
+  });
+  DB.save(); renderPage('embedded');
+}
+function deleteQA(id) {
+  DB.data.embedded.qa = DB.data.embedded.qa.filter(x => x.id !== id);
+  DB.save(); renderPage('embedded');
+}
+function addApplication() {
+  DB.data.embedded.applications.push({
+    id: Utils.uid(),
+    company: document.getElementById('app-company').value.trim(),
+    position: document.getElementById('app-position').value.trim(),
+    date: document.getElementById('app-date').value,
+    status: document.getElementById('app-status').value,
+    note: document.getElementById('app-note').value.trim(),
+  });
+  DB.save(); renderPage('embedded');
+}
+function deleteApplication(id) {
+  DB.data.embedded.applications = DB.data.embedded.applications.filter(x => x.id !== id);
+  DB.save(); renderPage('embedded');
+}
+
+/* ========================================================================
+   每日记账模块
+   ======================================================================== */
+function renderMoney() {
+  const m = DB.data.money;
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const monthStr = `${year}-${String(month+1).padStart(2,'0')}`;
+  const todayKey = Utils.todayKey();
+
+  // 本月数据
+  const monthRecords = m.records.filter(r => r.date.startsWith(monthStr));
+  const monthSpent = monthRecords.reduce((s,r) => s + (parseFloat(r.amount)||0), 0);
+  const budget = parseFloat(m.monthlyBudget) || 0;
+  const remaining = budget - monthSpent;
+  const budgetPct = budget > 0 ? Math.round(monthSpent / budget * 100) : 0;
+  const overBudget = monthSpent > budget;
+
+  // 今日数据
+  const todayRecords = m.records.filter(r => r.date === todayKey);
+  const todaySpent = todayRecords.reduce((s,r) => s + (parseFloat(r.amount)||0), 0);
+  const todayMax = todayRecords.length > 0 ? Math.max(...todayRecords.map(r => parseFloat(r.amount)||0)) : 0;
+
+  // 分类汇总
+  const categories = ['餐饮','购物','交通','娱乐','学习','居家','人情','其他'];
+  const categoryTotals = {};
+  categories.forEach(c => categoryTotals[c] = 0);
+  monthRecords.forEach(r => {
+    if (categoryTotals[r.category] !== undefined) {
+      categoryTotals[r.category] += parseFloat(r.amount) || 0;
+    }
+  });
+
+  // 月度对比
+  const lastMonth = new Date(year, month-1, 1);
+  const lastMonthStr = `${lastMonth.getFullYear()}-${String(lastMonth.getMonth()+1).padStart(2,'0')}`;
+  const lastMonthRecords = m.records.filter(r => r.date.startsWith(lastMonthStr));
+  const lastMonthSpent = lastMonthRecords.reduce((s,r) => s + (parseFloat(r.amount)||0), 0);
+  const monthDiff = lastMonthSpent > 0 ? Math.round((monthSpent - lastMonthSpent) / lastMonthSpent * 100) : 0;
+
+  // 年度总览
+  const yearRecords = m.records.filter(r => r.date.startsWith(String(year)));
+  const yearSpent = yearRecords.reduce((s,r) => s + (parseFloat(r.amount)||0), 0);
+  const monthsPassed = month + 1;
+  const monthlyAvg = monthsPassed > 0 ? Math.round(yearSpent / monthsPassed) : 0;
+
+  // 最大支出类别
+  let maxCategory = '', maxAmount = 0;
+  Object.entries(categoryTotals).forEach(([c, a]) => {
+    if (a > maxAmount) { maxAmount = a; maxCategory = c; }
+  });
+
+  // 超支预警
+  let warning = '';
+  if (budget > 0) {
+    if (budgetPct >= 100) warning = '⚠️ 本月已超支！';
+    else if (budgetPct >= 80) warning = `⚠️ 本月预算还剩${100-budgetPct}%`;
+  }
+
+  // 省钱成就检查（连续3天日均低于预算日均值）
+  const dailyAvg = budget / 30;
+  let frugalStreak = 0;
+  let d = new Date();
+  while (true) {
+    const ds = d.toISOString().slice(0,10);
+    if (ds < DB.data.startDate) break;
+    const dayRecords = m.records.filter(r => r.date === ds);
+    const daySpent = dayRecords.reduce((s,r) => s + (parseFloat(r.amount)||0), 0);
+    if (daySpent > 0 && daySpent < dailyAvg) {
+      frugalStreak++;
+      d.setDate(d.getDate()-1);
+    } else if (daySpent === 0 && ds !== todayKey) {
+      // 没记不算
+      break;
+    } else {
+      break;
+    }
+  }
+  if (frugalStreak >= 3) {
+    setTimeout(() => showToast('🌱 连续'+frugalStreak+'天节俭生活！', 'celebrate'), 500);
+  }
+
+  return `
+    <div class="page-header">
+      <div>
+        <div class="page-title">💰 每日记账</div>
+        <div class="page-subtitle">今天花了什么？花了几笔？现在记下来，别拖到月底拍大腿。</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📊 本月概览</div>
+      <div class="grid-4">
+        <div>
+          <div style="font-size:12px;color:var(--muted-color);">本月预算</div>
+          <div class="big-number" style="font-size:24px;">¥${budget}</div>
+        </div>
+        <div>
+          <div style="font-size:12px;color:var(--muted-color);">已花</div>
+          <div class="big-number" style="font-size:24px;color:${overBudget?'var(--undone-color)':'var(--title-color)'};">¥${monthSpent.toFixed(0)}</div>
+        </div>
+        <div>
+          <div style="font-size:12px;color:var(--muted-color);">剩余</div>
+          <div class="big-number" style="font-size:24px;color:${remaining<0?'var(--undone-color)':'var(--done-color)'};">¥${remaining.toFixed(0)}</div>
+        </div>
+        <div>
+          <div style="font-size:12px;color:var(--muted-color);">已用</div>
+          <div class="big-number" style="font-size:24px;color:${overBudget?'var(--undone-color)':'var(--title-color)'};">${budgetPct}%</div>
+        </div>
+      </div>
+      <div class="progress-bar" style="margin-top:12px;"><div class="progress-fill" style="width:${Math.min(budgetPct,100)}%;${overBudget?'background:var(--undone-color);':''}"></div></div>
+      ${warning ? `<div style="margin-top:8px;color:var(--undone-color);font-weight:600;">${warning}</div>` : ''}
+      <div style="margin-top:8px;"><label style="display:inline;">月预算：</label><input type="number" id="monthly-budget" value="${budget}" onchange="updateBudget()" style="width:120px;display:inline-block;"> 元</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">✍️ 快速记账</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 2fr auto;gap:8px;">
+        <input type="number" id="record-amount" placeholder="金额(元)">
+        <select id="record-category">
+          ${categories.map(c => `<option value="${c}">${c}</option>`).join('')}
+        </select>
+        <input type="text" id="record-note" placeholder="备注（选填）">
+        <button class="btn success" onclick="addRecord()">记一笔</button>
+      </div>
+      <div style="margin-top:12px;display:flex;gap:16px;font-size:13px;color:var(--muted-color);">
+        <span>今日总支出：<strong style="color:var(--title-color);">¥${todaySpent.toFixed(0)}</strong></span>
+        <span>今日笔数：<strong style="color:var(--title-color);">${todayRecords.length}</strong></span>
+        <span>今日单笔最大：<strong style="color:var(--title-color);">¥${todayMax.toFixed(0)}</strong></span>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">🍩 本月分类汇总</div>
+        <div class="chart-container" id="category-chart"></div>
+        <table style="margin-top:12px;">
+          <thead><tr><th>类别</th><th>金额</th><th>占比</th></tr></thead>
+          <tbody>
+            ${categories.map(c => {
+              const amt = categoryTotals[c];
+              const pct = monthSpent > 0 ? Math.round(amt/monthSpent*100) : 0;
+              return `<tr><td>${c}</td><td>¥${amt.toFixed(0)}</td><td>${pct}%</td></tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+        ${maxCategory ? `<div style="margin-top:8px;color:var(--subtitle-color);">本月花最多的是：<strong style="color:var(--undone-color);">${maxCategory}</strong>（¥${maxAmount.toFixed(0)}）</div>` : ''}
+      </div>
+
+      <div class="card">
+        <div class="card-title">📈 本月每日趋势</div>
+        <div class="chart-container" id="trend-chart"></div>
+        <div style="margin-top:12px;display:flex;gap:16px;font-size:13px;color:var(--muted-color);">
+          <span>上月总开销：<strong>¥${lastMonthSpent.toFixed(0)}</strong></span>
+          <span>本月至今：<strong>¥${monthSpent.toFixed(0)}</strong></span>
+          <span style="color:${monthDiff>0?'var(--undone-color)':'var(--done-color)'};">同比${monthDiff>=0?'+':''}${monthDiff}%</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📋 开销记录明细</div>
+      <table>
+        <thead><tr><th>日期</th><th>金额</th><th>类别</th><th>备注</th><th>操作</th></tr></thead>
+        <tbody>
+          ${m.records.sort((a,b) => b.date.localeCompare(a.date)).map(r => `
+            <tr>
+              <td>${Utils.formatDate(r.date)}</td>
+              <td>¥${Utils.escape(r.amount)}</td>
+              <td><span class="tag tag-purple">${Utils.escape(r.category)}</span></td>
+              <td>${Utils.escape(r.note)}</td>
+              <td><button class="btn btn-sm danger" onclick="deleteRecord('${r.id}')">删</button></td>
+            </tr>
+          `).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted-color);">暂无记录</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📅 年度总览</div>
+      <div class="grid-3">
+        <div><div style="font-size:12px;color:var(--muted-color);">今年已过</div><div class="big-number" style="font-size:24px;">${monthsPassed}<span class="unit">个月</span></div></div>
+        <div><div style="font-size:12px;color:var(--muted-color);">年度总支出</div><div class="big-number" style="font-size:24px;">¥${yearSpent.toFixed(0)}</div></div>
+        <div><div style="font-size:12px;color:var(--muted-color);">月均支出</div><div class="big-number" style="font-size:24px;">¥${monthlyAvg}</div></div>
+      </div>
+    </div>
+  `;
+}
+
+function afterMoneyRender() {
+  // 使用纯CSS画简单柱状图
+  const m = DB.data.money;
+  const now = new Date();
+  const monthStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+  const monthRecords = m.records.filter(r => r.date.startsWith(monthStr));
+  const categories = ['餐饮','购物','交通','娱乐','学习','居家','人情','其他'];
+  const categoryTotals = {};
+  categories.forEach(c => categoryTotals[c] = 0);
+  monthRecords.forEach(r => {
+    if (categoryTotals[r.category] !== undefined) categoryTotals[r.category] += parseFloat(r.amount) || 0;
+  });
+
+  // 柱状图
+  const chartEl = document.getElementById('category-chart');
+  if (chartEl) {
+    const maxVal = Math.max(...Object.values(categoryTotals), 1);
+    chartEl.innerHTML = `
+      <div style="display:flex;align-items:flex-end;height:100%;gap:4px;padding:8px 0;">
+        ${categories.map(c => {
+          const v = categoryTotals[c];
+          const h = v > 0 ? Math.max(v/maxVal*100, 3) : 0;
+          return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;">
+            <div style="font-size:10px;color:var(--muted-color);margin-bottom:2px;">${v>0?'¥'+v.toFixed(0):''}</div>
+            <div style="width:80%;height:${h}%;background:linear-gradient(180deg,#6c6cff,#4ecdc4);border-radius:4px 4px 0 0;min-height:${v>0?'4px':'0'};"></div>
+            <div style="font-size:10px;color:var(--subtitle-color);margin-top:4px;text-align:center;">${c}</div>
+          </div>`;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  // 趋势折线图
+  const trendEl = document.getElementById('trend-chart');
+  if (trendEl) {
+    const daysInMonth = new Date(now.getFullYear(), now.getMonth()+1, 0).getDate();
+    const today = now.getDate();
+    const dailyTotals = [];
+    for (let d = 1; d <= daysInMonth; d++) {
+      const ds = `${monthStr}-${String(d).padStart(2,'0')}`;
+      const dayRecords = m.records.filter(r => r.date === ds);
+      dailyTotals.push(dayRecords.reduce((s,r) => s + (parseFloat(r.amount)||0), 0));
+    }
+    const maxDaily = Math.max(...dailyTotals, 1);
+    const points = dailyTotals.map((v, i) => {
+      const x = (i / (daysInMonth-1)) * 100;
+      const y = 100 - (v / maxDaily * 90) - 5;
+      return `${x},${y}`;
+    }).join(' ');
+
+    trendEl.innerHTML = `
+      <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <polyline points="${points}" fill="none" stroke="#4ecdc4" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+        ${dailyTotals.map((v, i) => {
+          if (v === 0) return '';
+          const x = (i / (daysInMonth-1)) * 100;
+          const y = 100 - (v / maxDaily * 90) - 5;
+          return `<circle cx="${x}" cy="${y}" r="0.8" fill="#6c6cff"/>`;
+        }).join('')}
+      </svg>
+      <div style="text-align:center;font-size:11px;color:var(--muted-color);margin-top:-20px;">1日 — ${daysInMonth}日（今日${today}日）</div>
+    `;
+  }
+}
+
+function updateBudget() {
+  DB.data.money.monthlyBudget = parseFloat(document.getElementById('monthly-budget').value) || 0;
+  DB.save();
+  renderPage('money');
+}
+function addRecord() {
+  const amount = document.getElementById('record-amount').value.trim();
+  const category = document.getElementById('record-category').value;
+  const note = document.getElementById('record-note').value.trim();
+  if (!amount || parseFloat(amount) <= 0) { showToast('请输入金额', 'warn'); return; }
+  DB.data.money.records.push({
+    id: Utils.uid(),
+    date: Utils.today(),
+    amount: parseFloat(amount),
+    category,
+    note,
+  });
+  DB.save();
+  const todayKey = Utils.todayKey();
+  const todaySpent = DB.data.money.records.filter(r => r.date === todayKey).reduce((s,r) => s + r.amount, 0);
+  showToast(`💰 记上了！今天已花¥${todaySpent.toFixed(0)}`, 'celebrate');
+  renderPage('money');
+}
+function deleteRecord(id) {
+  DB.data.money.records = DB.data.money.records.filter(x => x.id !== id);
+  DB.save(); renderPage('money');
+}
+
+/* ========================================================================
+   备忘录模块
+   ======================================================================== */
+function renderMemo() {
+  const m = DB.data.memo;
+  return `
+    <div class="page-header">
+      <div>
+        <div class="page-title">📌 备忘录</div>
+        <div class="page-subtitle">随手记，想到啥写啥</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">📝 随手记</div>
+        <div style="display:flex;gap:8px;margin-bottom:12px;">
+          <input type="text" id="quick-input" placeholder="想到啥写啥..." onkeydown="if(event.key==='Enter')addQuick()">
+          <button class="btn" onclick="addQuick()">记</button>
+        </div>
+        ${m.quickNotes.map(n => `
+          <div style="padding:8px 0;border-bottom:1px solid var(--divider);display:flex;justify-content:space-between;">
+            <span>${Utils.escape(n.text)}</span>
+            <button class="btn btn-sm danger" onclick="deleteQuick('${n.id}')">删</button>
+          </div>
+        `).join('') || '<div style="color:var(--muted-color);text-align:center;padding:12px;">暂无</div>'}
+      </div>
+
+      <div class="card">
+        <div class="card-title">👤 重要联系人</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr 2fr auto;gap:8px;margin-bottom:12px;">
+          <input type="text" id="contact-name" placeholder="名字">
+          <input type="text" id="contact-role" placeholder="身份">
+          <input type="text" id="contact-info" placeholder="联系方式">
+          <input type="text" id="contact-note" placeholder="备注">
+          <button class="btn" onclick="addContact()">添加</button>
+        </div>
+        <table>
+          <thead><tr><th>名字</th><th>身份</th><th>联系方式</th><th>备注</th><th>操作</th></tr></thead>
+          <tbody>
+            ${m.contacts.map(c => `<tr>
+              <td>${Utils.escape(c.name)}</td><td>${Utils.escape(c.role)}</td>
+              <td>${Utils.escape(c.info)}</td><td>${Utils.escape(c.note)}</td>
+              <td><button class="btn btn-sm danger" onclick="deleteContact('${c.id}')">删</button></td>
+            </tr>`).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted-color);">暂无</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">🔑 账号密码</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr 2fr auto;gap:8px;margin-bottom:12px;">
+          <input type="text" id="pwd-platform" placeholder="平台">
+          <input type="text" id="pwd-account" placeholder="账号">
+          <input type="text" id="pwd-password" placeholder="密码/提示">
+          <input type="text" id="pwd-note" placeholder="备注">
+          <button class="btn" onclick="addPassword()">添加</button>
+        </div>
+        <table>
+          <thead><tr><th>平台</th><th>账号</th><th>密码/提示</th><th>备注</th><th>操作</th></tr></thead>
+          <tbody>
+            ${m.passwords.map(p => `<tr>
+              <td>${Utils.escape(p.platform)}</td><td>${Utils.escape(p.account)}</td>
+              <td style="font-family:monospace;">${Utils.escape(p.password)}</td><td>${Utils.escape(p.note)}</td>
+              <td><button class="btn btn-sm danger" onclick="deletePassword('${p.id}')">删</button></td>
+            </tr>`).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted-color);">暂无</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🛒 购物清单</div>
+        <div style="display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:8px;margin-bottom:12px;">
+          <input type="text" id="shop-item" placeholder="物品">
+          <input type="number" id="shop-budget" placeholder="预算">
+          <select id="shop-priority">
+            <option value="高">高</option>
+            <option value="中">中</option>
+            <option value="低">低</option>
+          </select>
+          <button class="btn" onclick="addShopping()">添加</button>
+        </div>
+        ${m.shopping.map(s => `
+          <div style="padding:8px 0;border-bottom:1px solid var(--divider);display:flex;justify-content:space-between;align-items:center;">
+            <span><strong>${Utils.escape(s.item)}</strong> · ¥${Utils.escape(s.budget)} · <span class="tag ${s.priority==='高'?'tag-urgent':s.priority==='中'?'tag-important':'tag-trivial'}">${s.priority}</span></span>
+            <button class="btn btn-sm danger" onclick="deleteShopping('${s.id}')">删</button>
+          </div>
+        `).join('') || '<div style="color:var(--muted-color);text-align:center;padding:12px;">暂无</div>'}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📌 待办琐事</div>
+      <div style="display:flex;gap:8px;margin-bottom:12px;">
+        <input type="text" id="errand-input" placeholder="杂事..." onkeydown="if(event.key==='Enter')addErrand()">
+        <button class="btn" onclick="addErrand()">添加</button>
+      </div>
+      ${m.errands.map(e => `
+        <div class="check-item" onclick="toggleErrand('${e.id}')">
+          <div class="check-box">${e.done?'✓':''}</div>
+          <span class="check-text" style="${e.done?'text-decoration:line-through;color:var(--done-color);':''}">${Utils.escape(e.text)}</span>
+          <button class="btn btn-sm danger" onclick="event.stopPropagation();deleteErrand('${e.id}')" style="margin-left:auto;">删</button>
+        </div>
+      `).join('') || '<div style="color:var(--muted-color);text-align:center;padding:12px;">暂无</div>'}
+    </div>
+  `;
+}
+
+function addQuick() {
+  const v = document.getElementById('quick-input').value.trim();
+  if (!v) return;
+  DB.data.memo.quickNotes.push({ id: Utils.uid(), text: v });
+  DB.save(); renderPage('memo');
+}
+function deleteQuick(id) {
+  DB.data.memo.quickNotes = DB.data.memo.quickNotes.filter(x => x.id !== id);
+  DB.save(); renderPage('memo');
+}
+function addContact() {
+  DB.data.memo.contacts.push({
+    id: Utils.uid(),
+    name: document.getElementById('contact-name').value.trim(),
+    role: document.getElementById('contact-role').value.trim(),
+    info: document.getElementById('contact-info').value.trim(),
+    note: document.getElementById('contact-note').value.trim(),
+  });
+  DB.save(); renderPage('memo');
+}
+function deleteContact(id) {
+  DB.data.memo.contacts = DB.data.memo.contacts.filter(x => x.id !== id);
+  DB.save(); renderPage('memo');
+}
+function addPassword() {
+  DB.data.memo.passwords.push({
+    id: Utils.uid(),
+    platform: document.getElementById('pwd-platform').value.trim(),
+    account: document.getElementById('pwd-account').value.trim(),
+    password: document.getElementById('pwd-password').value.trim(),
+    note: document.getElementById('pwd-note').value.trim(),
+  });
+  DB.save(); renderPage('memo');
+}
+function deletePassword(id) {
+  DB.data.memo.passwords = DB.data.memo.passwords.filter(x => x.id !== id);
+  DB.save(); renderPage('memo');
+}
+function addShopping() {
+  DB.data.memo.shopping.push({
+    id: Utils.uid(),
+    item: document.getElementById('shop-item').value.trim(),
+    budget: document.getElementById('shop-budget').value.trim(),
+    priority: document.getElementById('shop-priority').value,
+  });
+  DB.save(); renderPage('memo');
+}
+function deleteShopping(id) {
+  DB.data.memo.shopping = DB.data.memo.shopping.filter(x => x.id !== id);
+  DB.save(); renderPage('memo');
+}
+function addErrand() {
+  const v = document.getElementById('errand-input').value.trim();
+  if (!v) return;
+  DB.data.memo.errands.push({ id: Utils.uid(), text: v, done: false });
+  DB.save(); renderPage('memo');
+}
+function toggleErrand(id) {
+  const e = DB.data.memo.errands.find(x => x.id === id);
+  if (e) { e.done = !e.done; DB.save(); renderPage('memo'); }
+}
+function deleteErrand(id) {
+  DB.data.memo.errands = DB.data.memo.errands.filter(x => x.id !== id);
+  DB.save(); renderPage('memo');
+}
+
+/* ========================================================================
+   数据看板模块
+   ======================================================================== */
+function renderDashboard() {
+  const d = DB.data;
+  const totalProg = calcTotalProgress();
+  const streak = calcStreak();
+
+  // 今日打卡率
+  const todayKey = Utils.todayKey();
+  const todayChecks = d.dailyChecks[todayKey] || {};
+  const allChecks = Object.values(todayChecks);
+  const doneCount = allChecks.filter(c => c.done).length;
+  const totalCount = allChecks.length;
+  const todayRate = totalCount > 0 ? Math.round(doneCount / totalCount * 100) : 0;
+
+  // 四大板块进度
+  const modules = [
+    { key:'shop', name:'网店', icon:'💎' },
+    { key:'english', name:'英语', icon:'📝' },
+    { key:'bass', name:'贝斯', icon:'🎸' },
+    { key:'embedded', name:'嵌入式', icon:'🔧' },
+  ];
+
+  // 记账数据
+  const m = d.money;
+  const now = new Date();
+  const monthStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+  const monthRecords = m.records.filter(r => r.date.startsWith(monthStr));
+  const monthSpent = monthRecords.reduce((s,r) => s + (parseFloat(r.amount)||0), 0);
+  const remaining = (parseFloat(m.monthlyBudget)||0) - monthSpent;
+  const categories = ['餐饮','购物','交通','娱乐','学习','居家','人情','其他'];
+  const catTotals = {};
+  categories.forEach(c => catTotals[c] = 0);
+  monthRecords.forEach(r => { if (catTotals[r.category] !== undefined) catTotals[r.category] += parseFloat(r.amount)||0; });
+  let maxCat = '', maxAmt = 0;
+  Object.entries(catTotals).forEach(([c,a]) => { if (a > maxAmt) { maxAmt = a; maxCat = c; } });
+
+  // 近7天开销
+  const last7 = [];
+  for (let i = 6; i >= 0; i--) {
+    const dt = new Date(); dt.setDate(dt.getDate()-i);
+    const ds = dt.toISOString().slice(0,10);
+    const dayRecords = m.records.filter(r => r.date === ds);
+    last7.push({ date: ds, amount: dayRecords.reduce((s,r) => s + (parseFloat(r.amount)||0), 0) });
+  }
+
+  // 本周活跃日历
+  const weekActivity = [];
+  const weekStart = new Date(now);
+  weekStart.setDate(now.getDate() - now.getDay());
+  for (let i = 0; i < 7; i++) {
+    const dt = new Date(weekStart); dt.setDate(weekStart.getDate()+i);
+    const ds = dt.toISOString().slice(0,10);
+    const checks = d.dailyChecks[ds] || {};
+    const count = Object.values(checks).filter(c => c.done).length;
+    weekActivity.push({ day: ['日','一','二','三','四','五','六'][i], count });
+  }
+
+  // 连续成就
+  let achievement = '';
+  if (streak >= 100) achievement = '传说中的狠人 🏆';
+  else if (streak >= 30) achievement = '自律机器 🤖';
+  else if (streak >= 7) achievement = '开始发光 ✨';
+  else if (streak > 0) achievement = '正在路上 🌱';
+  else achievement = '今天开始 🚀';
+
+  return `
+    <div class="page-header">
+      <div>
+        <div class="page-title">📊 数据看板</div>
+        <div class="page-subtitle">一切数据汇总于此</div>
+      </div>
+    </div>
+
+    <div class="grid-4">
+      <div class="card" style="text-align:center;">
+        <div style="font-size:12px;color:var(--muted-color);">总通关进度</div>
+        <div class="big-number">${totalProg}<span class="unit">%</span></div>
+        <div class="progress-bar" style="margin-top:8px;"><div class="progress-fill" style="width:${totalProg}%"></div></div>
+      </div>
+      <div class="card" style="text-align:center;">
+        <div style="font-size:12px;color:var(--muted-color);">今日打卡率</div>
+        <div class="big-number" style="color:${todayRate===100?'var(--done-color)':'var(--title-color)'}">${todayRate}<span class="unit">%</span></div>
+        <div style="font-size:12px;color:var(--muted-color);margin-top:8px;">${doneCount}/${totalCount} 完成</div>
+      </div>
+      <div class="card" style="text-align:center;">
+        <div style="font-size:12px;color:var(--muted-color);">连续打卡</div>
+        <div class="big-number" style="color:var(--done-color);">${streak}<span class="unit">天</span></div>
+        <div style="font-size:12px;color:var(--muted-color);margin-top:8px;">${achievement}</div>
+      </div>
+      <div class="card" style="text-align:center;">
+        <div style="font-size:12px;color:var(--muted-color);">本月预算剩余</div>
+        <div class="big-number" style="color:${remaining<0?'var(--undone-color)':'var(--done-color)'};font-size:28px;">${remaining>=0?'¥'+remaining.toFixed(0):'超支¥'+(-remaining).toFixed(0)}</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🎯 四大板块进度</div>
+      ${modules.map(mod => {
+        const prog = calcModuleProgress(mod.key);
+        return `<div class="progress-wrap">
+          <div class="progress-label"><span>${mod.icon} ${mod.name} · 第${d.stages[mod.key]}阶段</span><span>${prog}%</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${prog}%"></div></div>
+        </div>`;
+      }).join('')}
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">📈 近7天开销趋势</div>
+        <div class="chart-container" id="week-trend-chart"></div>
+        ${maxCat ? `<div style="margin-top:8px;font-size:13px;color:var(--subtitle-color);">本月花最多：<strong style="color:var(--undone-color);">${maxCat}</strong>（¥${maxAmt.toFixed(0)}）</div>` : ''}
+      </div>
+
+      <div class="card">
+        <div class="card-title">📅 本周活跃日历</div>
+        <div style="display:flex;justify-content:space-between;gap:4px;height:100px;align-items:flex-end;">
+          ${weekActivity.map(w => {
+            const intensity = Math.min(w.count * 12, 100);
+            return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;">
+              <div style="width:100%;height:${20+intensity*0.6}px;background:${w.count>0?`rgba(78,205,196,${0.2+intensity/100*0.8})`:'var(--progress-bg)'};border-radius:4px;margin-bottom:4px;display:flex;align-items:center;justify-content:center;font-size:12px;color:${w.count>0?'#fff':'var(--muted-color)'};">
+                ${w.count>0?w.count:''}
+              </div>
+              <div style="font-size:11px;color:var(--muted-color);">周${w.day}</div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🏆 本月里程碑</div>
+      <div style="display:flex;gap:8px;margin-bottom:12px;">
+        <input type="text" id="milestone-input" placeholder="如：完成嵌入式项目第一阶段" onkeydown="if(event.key==='Enter')addMilestone()">
+        <button class="btn" onclick="addMilestone()">添加</button>
+      </div>
+      ${d.milestones.map(ms => `
+        <div style="padding:8px 0;border-bottom:1px solid var(--divider);display:flex;justify-content:space-between;">
+          <span>${Utils.escape(ms.text)}</span>
+          <span style="font-size:11px;color:var(--muted-color);">${Utils.formatDate(ms.date)}
+            <button class="btn btn-sm danger" onclick="deleteMilestone('${ms.id}')" style="margin-left:8px;">删</button>
+          </span>
+        </div>
+      `).join('') || '<div style="color:var(--muted-color);text-align:center;padding:12px;">暂无里程碑</div>'}
+    </div>
+  `;
+}
+
+function afterDashboardRender() {
+  // 近7天趋势图
+  const el = document.getElementById('week-trend-chart');
+  if (!el) return;
+  const m = DB.data.money;
+  const last7 = [];
+  for (let i = 6; i >= 0; i--) {
+    const dt = new Date(); dt.setDate(dt.getDate()-i);
+    const ds = dt.toISOString().slice(0,10);
+    const dayRecords = m.records.filter(r => r.date === ds);
+    last7.push(dayRecords.reduce((s,r) => s + (parseFloat(r.amount)||0), 0));
+  }
+  const maxVal = Math.max(...last7, 1);
+  el.innerHTML = `
+    <div style="display:flex;align-items:flex-end;height:100%;gap:6px;padding:8px 0;">
+      ${last7.map((v, i) => {
+        const h = v > 0 ? Math.max(v/maxVal*80, 4) : 0;
+        const daysAgo = 6 - i;
+        return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;">
+          <div style="font-size:10px;color:var(--muted-color);margin-bottom:2px;">${v>0?'¥'+v.toFixed(0):''}</div>
+          <div style="width:60%;height:${h}%;background:linear-gradient(180deg,#6c6cff,#4ecdc4);border-radius:4px 4px 0 0;min-height:${v>0?'4px':'0'};"></div>
+          <div style="font-size:10px;color:var(--subtitle-color);margin-top:4px;">${daysAgo===0?'今天':daysAgo+'天前'}</div>
+        </div>`;
+      }).join('')}
+    </div>
+  `;
+}
+
+function addMilestone() {
+  const v = document.getElementById('milestone-input').value.trim();
+  if (!v) return;
+  DB.data.milestones.push({ id: Utils.uid(), text: v, date: Utils.today() });
+  DB.save(); renderPage('dashboard');
+}
+function deleteMilestone(id) {
+  DB.data.milestones = DB.data.milestones.filter(x => x.id !== id);
+  DB.save(); renderPage('dashboard');
+}
+
+/* ========================================================================
+   摆烂模式
+   ======================================================================== */
+function toggleRestMode() {
+  const todayKey = Utils.todayKey();
+  const idx = DB.data.restDays.indexOf(todayKey);
+  const btn = document.getElementById('rest-btn');
+  if (document.body.classList.contains('rest-mode')) {
+    // 取消摆烂
+    document.body.classList.remove('rest-mode');
+    btn.classList.remove('active');
+    btn.textContent = '😴 今天摆烂';
+    if (idx >= 0) DB.data.restDays.splice(idx, 1);
+    DB.save();
+    showToast('欢迎回来，继续冲！💪');
+  } else {
+    // 开启摆烂
+    document.body.classList.add('rest-mode');
+    btn.classList.add('active');
+    if (idx < 0) DB.data.restDays.push(todayKey);
+    DB.save();
+    showToast('今天休息，不记录断签 😴');
+  }
+}
+
+/* ========================================================================
+   备份导出
+   ======================================================================== */
+function exportBackup() {
+  const data = JSON.stringify(DB.data, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `豆豆工作台备份_${Utils.today()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('☁️ 备份已导出！');
+}
+
+/* ========================================================================
+   初始化
+   ======================================================================== */
+document.addEventListener('DOMContentLoaded', () => {
+  DB.init();
+
+  // 导航绑定
+  document.querySelectorAll('.nav-item').forEach(item => {
+    item.addEventListener('click', () => {
+      const page = item.getAttribute('data-page');
+      navigateTo(page);
+    });
+  });
+
+  // 摆烂按钮
+  document.getElementById('rest-btn').addEventListener('click', toggleRestMode);
+
+  // 检查今天是否已摆烂
+  if (DB.data.restDays.includes(Utils.today())) {
+    document.body.classList.add('rest-mode');
+    document.getElementById('rest-btn').classList.add('active');
+    document.getElementById('rest-btn').textContent = '😴 已摆烂(点击恢复)';
+  }
+
+  // 渲染默认首页
+  renderPage('home');
+});
+</script>
+</body>
+</html>
