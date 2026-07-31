@@ -1,0 +1,1868 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>嵌入式暑期实习冲刺 · 每日打卡工作台</title>
+<style>
+:root {
+  --bg: #0d1117;
+  --bg-card: #161b22;
+  --bg-hover: #1f2933;
+  --border: #30363d;
+  --text: #c9d1d9;
+  --text-muted: #8b949e;
+  --text-dim: #6e7681;
+  --accent: #58a6ff;
+  --accent-dim: #1f6feb;
+  --green: #3fb950;
+  --green-dim: #238636;
+  --yellow: #d29922;
+  --orange: #db6d28;
+  --red: #f85149;
+  --purple: #bc8cff;
+  --pink: #f778ba;
+  --teal: #2dd4bf;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  min-height: 100vh;
+  padding: 16px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* ===== Header ===== */
+.header {
+  text-align: center;
+  padding: 24px 16px 20px;
+  background: linear-gradient(135deg, #161b22 0%, #0d1117 100%);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 16px;
+}
+.header h1 {
+  font-size: 22px;
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--accent), var(--purple));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 6px;
+}
+.header .subtitle {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.header .target-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 4px 14px;
+  background: rgba(210, 153, 34, 0.12);
+  border: 1px solid var(--yellow);
+  border-radius: 20px;
+  font-size: 13px;
+  color: var(--yellow);
+}
+
+/* ===== Countdown ===== */
+.countdown-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.countdown-item {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 10px;
+  text-align: center;
+}
+.countdown-item .num {
+  font-size: 28px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.countdown-item .label {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+.countdown-item.urgent .num { color: var(--red); }
+.countdown-item.warning .num { color: var(--yellow); }
+.countdown-item.ok .num { color: var(--green); }
+.countdown-item.accent .num { color: var(--accent); }
+
+/* ===== Streak & Stats ===== */
+.stats-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.stat-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.stat-icon {
+  width: 40px; height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+.stat-info .stat-val {
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.stat-info .stat-label {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* ===== Overall Progress ===== */
+.overall-progress {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+  margin-bottom: 16px;
+}
+.overall-progress h2 {
+  font-size: 15px;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.phase-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+}
+.phase-cell {
+  text-align: center;
+  padding: 10px 6px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.phase-cell:hover { border-color: var(--accent); transform: translateY(-2px); }
+.phase-cell.active { border-color: var(--accent); background: rgba(88, 166, 255, 0.08); }
+.phase-cell .phase-emoji { font-size: 18px; }
+.phase-cell .phase-name { font-size: 11px; margin-top: 4px; color: var(--text-muted); }
+.phase-cell .phase-pct { font-size: 16px; font-weight: 700; margin-top: 2px; }
+.progress-bar-bg {
+  width: 100%;
+  height: 8px;
+  background: var(--bg);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-top: 12px;
+}
+.progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--green-dim), var(--green));
+  border-radius: 4px;
+  transition: width 0.5s ease;
+}
+.overall-pct-text {
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 6px;
+}
+
+/* ===== Tabs ===== */
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 4px;
+  overflow-x: auto;
+}
+.tab-btn {
+  flex: 1;
+  min-width: 80px;
+  padding: 10px 8px;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.tab-btn:hover { color: var(--text); background: var(--bg-hover); }
+.tab-btn.active {
+  background: var(--accent-dim);
+  color: #fff;
+}
+
+/* ===== Phase View ===== */
+.phase-view {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+  margin-bottom: 16px;
+}
+.phase-view-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+.phase-view-header h2 { font-size: 16px; }
+.phase-view-header .phase-tag {
+  font-size: 11px;
+  padding: 3px 10px;
+  border-radius: 12px;
+  background: rgba(88, 166, 255, 0.12);
+  color: var(--accent);
+  border: 1px solid var(--accent-dim);
+}
+.phase-view .phase-desc {
+  color: var(--text-muted);
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+.phase-view .phase-goal {
+  background: rgba(63, 185, 80, 0.06);
+  border-left: 3px solid var(--green);
+  padding: 10px 14px;
+  border-radius: 0 8px 8px 0;
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+.phase-view .phase-goal strong { color: var(--green); }
+
+/* ===== Week Card ===== */
+.week-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 10px;
+  transition: all 0.2s;
+}
+.week-card:hover { border-color: var(--text-dim); }
+.week-card.current { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent-dim); }
+.week-card.done { opacity: 0.65; }
+.week-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.week-title { font-size: 14px; font-weight: 600; }
+.week-title .week-num { color: var(--accent); margin-right: 6px; }
+.week-progress-mini {
+  font-size: 12px;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mini-bar-bg {
+  width: 60px;
+  height: 5px;
+  background: var(--bg-card);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.mini-bar-fill {
+  height: 100%;
+  background: var(--green);
+  border-radius: 3px;
+  transition: width 0.3s;
+}
+.task-list { list-style: none; }
+.task-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(48, 54, 61, 0.4);
+}
+.task-item:last-child { border-bottom: none; }
+.task-check {
+  width: 20px; height: 20px;
+  border: 2px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  margin-top: 1px;
+}
+.task-check:hover { border-color: var(--accent); }
+.task-check.checked {
+  background: var(--green-dim);
+  border-color: var(--green);
+}
+.task-check.checked::after { content: '✓'; color: #fff; font-size: 13px; font-weight: bold; }
+.task-content { flex: 1; }
+.task-text { font-size: 13px; }
+.task-item.checked .task-text { text-decoration: line-through; color: var(--text-dim); }
+.task-hint { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+
+/* ===== Daily Check-in ===== */
+.daily-section {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+  margin-bottom: 16px;
+}
+.daily-section h2 {
+  font-size: 15px;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.daily-date {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+}
+.checkin-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(48, 54, 61, 0.4);
+}
+.checkin-row:last-of-type { border-bottom: none; }
+.checkin-row .row-label { font-size: 14px; display: flex; align-items: center; gap: 8px; }
+.checkin-btn-group { display: flex; gap: 6px; }
+.checkin-btn {
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.checkin-btn:hover { border-color: var(--accent); color: var(--text); }
+.checkin-btn.selected {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+  color: #fff;
+}
+.study-time-display {
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: var(--bg);
+  border-radius: 8px;
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+}
+.note-input {
+  width: 100%;
+  margin-top: 12px;
+  padding: 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 13px;
+  font-family: inherit;
+  resize: vertical;
+  min-height: 60px;
+}
+.note-input:focus { outline: none; border-color: var(--accent); }
+.note-input::placeholder { color: var(--text-dim); }
+
+/* ===== Today Task Focus ===== */
+.today-focus {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+  margin-bottom: 16px;
+}
+.today-focus h2 { font-size: 15px; margin-bottom: 12px; }
+.focus-task {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--bg);
+  border-radius: 8px;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+
+/* ===== Calendar ===== */
+.calendar-section {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+  margin-bottom: 16px;
+}
+.calendar-section h2 { font-size: 15px; margin-bottom: 14px; }
+.cal-legend {
+  display: flex;
+  gap: 14px;
+  margin-bottom: 12px;
+  font-size: 11px;
+  color: var(--text-muted);
+  flex-wrap: wrap;
+}
+.cal-legend span { display: flex; align-items: center; gap: 4px; }
+.cal-legend .dot { width: 12px; height: 12px; border-radius: 3px; }
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+}
+.cal-weekday {
+  text-align: center;
+  font-size: 10px;
+  color: var(--text-dim);
+  padding: 4px 0;
+}
+.cal-cell {
+  aspect-ratio: 1;
+  border-radius: 4px;
+  background: var(--bg);
+  border: 1px solid rgba(48, 54, 61, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  color: var(--text-dim);
+  cursor: pointer;
+  position: relative;
+  transition: all 0.15s;
+}
+.cal-cell:hover { transform: scale(1.15); z-index: 2; }
+.cal-cell.level-0 { background: var(--bg); }
+.cal-cell.level-1 { background: rgba(63, 185, 80, 0.15); border-color: rgba(63, 185, 80, 0.3); }
+.cal-cell.level-2 { background: rgba(63, 185, 80, 0.35); border-color: rgba(63, 185, 80, 0.4); }
+.cal-cell.level-3 { background: rgba(63, 185, 80, 0.6); border-color: rgba(63, 185, 80, 0.5); }
+.cal-cell.level-4 { background: var(--green); border-color: var(--green); color: #fff; }
+.cal-cell.today { box-shadow: 0 0 0 2px var(--accent); }
+.cal-cell.future { opacity: 0.4; }
+
+/* ===== Direction Explorer ===== */
+.direction-section {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+  margin-bottom: 16px;
+}
+.direction-section h2 { font-size: 15px; margin-bottom: 6px; }
+.direction-section .dir-intro { font-size: 12px; color: var(--text-muted); margin-bottom: 14px; }
+.dir-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.dir-card:hover { border-color: var(--accent); }
+.dir-card.selected { border-color: var(--accent); background: rgba(88, 166, 255, 0.05); }
+.dir-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.dir-card-head .dir-name { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.dir-card-head .dir-difficulty { font-size: 10px; padding: 2px 8px; border-radius: 10px; }
+.diff-easy { background: rgba(63, 185, 80, 0.12); color: var(--green); }
+.diff-mid { background: rgba(210, 153, 34, 0.12); color: var(--yellow); }
+.diff-hard { background: rgba(248, 81, 73, 0.12); color: var(--red); }
+.dir-card .dir-desc { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+.dir-card .dir-tech { font-size: 11px; color: var(--text-dim); }
+
+/* ===== Shopping List ===== */
+.shop-section {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+  margin-bottom: 16px;
+}
+.shop-section h2 { font-size: 15px; margin-bottom: 6px; }
+.shop-section .shop-intro { font-size: 12px; color: var(--text-muted); margin-bottom: 14px; }
+.shop-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.shop-table th {
+  text-align: left;
+  padding: 8px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
+  font-weight: 500;
+  font-size: 11px;
+}
+.shop-table td {
+  padding: 8px;
+  border-bottom: 1px solid rgba(48, 54, 61, 0.4);
+}
+.shop-table .item-name { color: var(--text); }
+.shop-table .item-price { color: var(--green); font-weight: 600; }
+.shop-table .item-when { color: var(--text-dim); font-size: 11px; }
+.shop-total {
+  margin-top: 10px;
+  text-align: right;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.shop-total strong { color: var(--green); font-size: 15px; }
+
+/* ===== Log ===== */
+.log-section {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+  margin-bottom: 16px;
+}
+.log-section h2 { font-size: 15px; margin-bottom: 12px; }
+.log-entry {
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(48, 54, 61, 0.4);
+  font-size: 12px;
+}
+.log-entry:last-child { border-bottom: none; }
+.log-date { color: var(--accent); font-weight: 600; font-size: 12px; }
+.log-time { color: var(--green); font-size: 11px; margin-left: 8px; }
+.log-note { color: var(--text-muted); margin-top: 4px; }
+.log-empty { color: var(--text-dim); text-align: center; padding: 20px; font-size: 13px; }
+
+/* ===== Action Buttons ===== */
+.action-bar {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.action-btn {
+  padding: 8px 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.action-btn:hover { border-color: var(--accent); }
+.action-btn.danger:hover { border-color: var(--red); color: var(--red); }
+
+/* ===== Toast ===== */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(100px);
+  background: var(--bg-card);
+  border: 1px solid var(--green);
+  color: var(--text);
+  padding: 12px 24px;
+  border-radius: 10px;
+  font-size: 13px;
+  z-index: 1000;
+  transition: transform 0.3s ease;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* ===== Responsive ===== */
+@media (max-width: 700px) {
+  .countdown-bar { grid-template-columns: repeat(2, 1fr); }
+  .stats-bar { grid-template-columns: repeat(2, 1fr); }
+  .phase-grid { grid-template-columns: repeat(3, 1fr); }
+  .tab-btn { font-size: 12px; min-width: 60px; padding: 8px 4px; }
+  .header h1 { font-size: 18px; }
+}
+
+.hidden { display: none !important; }
+
+/* ===== Milestone ===== */
+.milestone {
+  background: linear-gradient(135deg, rgba(210, 153, 34, 0.08), rgba(188, 140, 255, 0.05));
+  border: 1px solid rgba(210, 153, 34, 0.3);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.milestone-icon {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: rgba(210, 153, 34, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+.milestone.achieved .milestone-icon {
+  background: var(--green-dim);
+}
+.milestone-info { flex: 1; }
+.milestone-info .ms-title { font-size: 13px; font-weight: 600; }
+.milestone-info .ms-desc { font-size: 11px; color: var(--text-muted); }
+.milestone-status {
+  font-size: 11px;
+  padding: 3px 10px;
+  border-radius: 10px;
+}
+.ms-pending { background: rgba(139, 148, 158, 0.12); color: var(--text-muted); }
+.ms-done { background: rgba(63, 185, 80, 0.12); color: var(--green); }
+
+/* Encouragement */
+.encourage {
+  text-align: center;
+  padding: 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.encourage .quote { font-size: 14px; color: var(--text); font-style: italic; margin-bottom: 4px; }
+</style>
+</head>
+<body>
+
+<!-- ===== Header ===== -->
+<div class="header">
+  <h1>嵌入式暑期实习冲刺 · 每日打卡工作台</h1>
+  <div class="subtitle">从零基础到拿下第一份嵌入式实习 · 每天看得见的进步</div>
+  <div class="target-badge">🎯 目标：2026年7月 拿到嵌入式实习Offer</div>
+</div>
+
+<!-- ===== Countdown ===== -->
+<div class="countdown-bar" id="countdownBar"></div>
+
+<!-- ===== Stats ===== -->
+<div class="stats-bar">
+  <div class="stat-card">
+    <div class="stat-icon" style="background: rgba(248, 81, 73, 0.12);">🔥</div>
+    <div class="stat-info">
+      <div class="stat-val" id="streakNum">0</div>
+      <div class="stat-label">连续打卡(天)</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background: rgba(63, 185, 80, 0.12);">✅</div>
+    <div class="stat-info">
+      <div class="stat-val" id="totalDays">0</div>
+      <div class="stat-label">累计打卡(天)</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background: rgba(88, 166, 255, 0.12);">⏱️</div>
+    <div class="stat-info">
+      <div class="stat-val" id="totalHours">0h</div>
+      <div class="stat-label">累计学习时长</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background: rgba(188, 140, 255, 0.12);">📋</div>
+    <div class="stat-info">
+      <div class="stat-val" id="taskDone">0/0</div>
+      <div class="stat-label">任务完成数</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Overall Progress ===== -->
+<div class="overall-progress">
+  <h2>📊 六阶段总进度</h2>
+  <div class="phase-grid" id="phaseGrid"></div>
+  <div class="progress-bar-bg">
+    <div class="progress-bar-fill" id="overallBar" style="width: 0%"></div>
+  </div>
+  <div class="overall-pct-text" id="overallText">总进度 0%</div>
+</div>
+
+<!-- ===== Encouragement ===== -->
+<div class="encourage" id="encourageBox">
+  <div class="quote" id="encourageQuote">点击下方「今日打卡」开始你的嵌入式之旅 🚀</div>
+  <div id="encourageSub">每天1.5小时，44周后你会感谢现在的自己</div>
+</div>
+
+<!-- ===== Tabs ===== -->
+<div class="tabs">
+  <button class="tab-btn active" data-tab="today" onclick="switchTab('today')">📌 今日</button>
+  <button class="tab-btn" data-tab="plan" onclick="switchTab('plan')">📖 学习计划</button>
+  <button class="tab-btn" data-tab="daily" onclick="switchTab('daily')">✅ 今日打卡</button>
+  <button class="tab-btn" data-tab="calendar" onclick="switchTab('calendar')">📅 打卡日历</button>
+  <button class="tab-btn" data-tab="milestone" onclick="switchTab('milestone')">🏆 里程碑</button>
+  <button class="tab-btn" data-tab="direction" onclick="switchTab('direction')">🧭 方向探索</button>
+  <button class="tab-btn" data-tab="shop" onclick="switchTab('shop')">🛒 采购清单</button>
+  <button class="tab-btn" data-tab="log" onclick="switchTab('log')">📝 学习日志</button>
+</div>
+
+<!-- ===== Today Tab ===== -->
+<div id="tab-today" class="tab-content">
+  <div class="today-focus">
+    <h2>📌 本周焦点任务</h2>
+    <div id="todayTasks"></div>
+  </div>
+  <div class="daily-section">
+    <h2>✅ 快速打卡</h2>
+    <div class="daily-date" id="todayDate"></div>
+    <div class="checkin-row">
+      <div class="row-label">📅 今天打卡了吗？</div>
+      <div class="checkin-btn-group">
+        <button class="checkin-btn" data-checkin="yes" onclick="setCheckin('yes')">已打卡</button>
+        <button class="checkin-btn" data-checkin="no" onclick="setCheckin('no')">未打卡</button>
+      </div>
+    </div>
+    <div class="checkin-row">
+      <div class="row-label">⏱️ 今天学了多久？</div>
+      <div class="checkin-btn-group">
+        <button class="checkin-btn" data-time="0.5" onclick="setTime(0.5)">0.5h</button>
+        <button class="checkin-btn" data-time="1" onclick="setTime(1)">1h</button>
+        <button class="checkin-btn" data-time="1.5" onclick="setTime(1.5)">1.5h</button>
+        <button class="checkin-btn" data-time="2" onclick="setTime(2)">2h</button>
+        <button class="checkin-btn" data-time="3" onclick="setTime(3)">3h+</button>
+      </div>
+    </div>
+    <div class="checkin-row">
+      <div class="row-label">💪 今天状态如何？</div>
+      <div class="checkin-btn-group">
+        <button class="checkin-btn" data-mood="great" onclick="setMood('great')">🔥 状态爆表</button>
+        <button class="checkin-btn" data-mood="good" onclick="setMood('good')">👍 不错</button>
+        <button class="checkin-btn" data-mood="ok" onclick="setMood('ok')">😐 一般</button>
+        <button class="checkin-btn" data-mood="tired" onclick="setMood('tired')">😴 疲惫</button>
+      </div>
+    </div>
+    <textarea class="note-input" id="noteInput" placeholder="今天学了什么？遇到什么问题？有什么收获？（记录下来，以后写简历用得上）"></textarea>
+  </div>
+</div>
+
+<!-- ===== Plan Tab ===== -->
+<div id="tab-plan" class="tab-content hidden">
+  <div class="phase-view" id="phaseView"></div>
+</div>
+
+<!-- ===== Daily Tab (duplicate of today checkin, for visibility) ===== -->
+<div id="tab-daily" class="tab-content hidden">
+  <div class="daily-section">
+    <h2>✅ 每日打卡</h2>
+    <div class="daily-date" id="todayDate2"></div>
+    <div class="checkin-row">
+      <div class="row-label">📅 今天打卡了吗？</div>
+      <div class="checkin-btn-group">
+        <button class="checkin-btn" data-checkin="yes" onclick="setCheckin('yes')">已打卡</button>
+        <button class="checkin-btn" data-checkin="no" onclick="setCheckin('no')">未打卡</button>
+      </div>
+    </div>
+    <div class="checkin-row">
+      <div class="row-label">⏱️ 今天学了多久？</div>
+      <div class="checkin-btn-group">
+        <button class="checkin-btn" data-time="0.5" onclick="setTime(0.5)">0.5h</button>
+        <button class="checkin-btn" data-time="1" onclick="setTime(1)">1h</button>
+        <button class="checkin-btn" data-time="1.5" onclick="setTime(1.5)">1.5h</button>
+        <button class="checkin-btn" data-time="2" onclick="setTime(2)">2h</button>
+        <button class="checkin-btn" data-time="3" onclick="setTime(3)">3h+</button>
+      </div>
+    </div>
+    <div class="checkin-row">
+      <div class="row-label">💪 今天状态如何？</div>
+      <div class="checkin-btn-group">
+        <button class="checkin-btn" data-mood="great" onclick="setMood('great')">🔥 状态爆表</button>
+        <button class="checkin-btn" data-mood="good" onclick="setMood('good')">👍 不错</button>
+        <button class="checkin-btn" data-mood="ok" onclick="setMood('ok')">😐 一般</button>
+        <button class="checkin-btn" data-mood="tired" onclick="setMood('tired')">😴 疲惫</button>
+      </div>
+    </div>
+    <textarea class="note-input" id="noteInput2" placeholder="今天学了什么？遇到什么问题？有什么收获？（记录下来，以后写简历用得上）"></textarea>
+    <div class="study-time-display">
+      <span>📊 本周累计：<strong id="weekHours">0h</strong></span>
+      <span>🎯 本周目标：10.5h (1.5h×7)</span>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Calendar Tab ===== -->
+<div id="tab-calendar" class="tab-content hidden">
+  <div class="calendar-section">
+    <h2>📅 打卡热力图</h2>
+    <div class="cal-legend">
+      <span><div class="dot" style="background: var(--bg)"></div>未打卡</span>
+      <span><div class="dot" style="background: rgba(63,185,80,0.15)"></div>0.5h</span>
+      <span><div class="dot" style="background: rgba(63,185,80,0.35)"></div>1-1.5h</span>
+      <span><div class="dot" style="background: rgba(63,185,80,0.6)"></div>2h</span>
+      <span><div class="dot" style="background: var(--green)"></div>3h+</span>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+  </div>
+</div>
+
+<!-- ===== Milestone Tab ===== -->
+<div id="tab-milestone" class="tab-content hidden">
+  <div class="phase-view">
+    <h2>🏆 关键里程碑</h2>
+    <p style="font-size: 12px; color: var(--text-muted); margin: 6px 0 14px;">这些是能写进简历的关键产出。每完成一个，离实习就更近一步。</p>
+    <div id="milestoneList"></div>
+  </div>
+</div>
+
+<!-- ===== Direction Tab ===== -->
+<div id="tab-direction" class="tab-content hidden">
+  <div class="direction-section">
+    <h2>🧭 嵌入式方向探索</h2>
+    <p class="dir-intro">到第5阶段时你需要选一个方向深入。现在先了解各方向，边学边想哪个最适合自己。点击卡片选择你感兴趣的方向。</p>
+    <div id="dirList"></div>
+  </div>
+</div>
+
+<!-- ===== Shop Tab ===== -->
+<div id="tab-shop" class="tab-content hidden">
+  <div class="shop-section">
+    <h2>🛒 硬件采购清单</h2>
+    <p class="shop-intro">不用一次买齐，按计划进度分批购买。以下价格仅供参考，实际以淘宝/立创商城为准。点复选框标记已购。</p>
+    <table class="shop-table" id="shopTable"></table>
+    <div class="shop-total">预计总花费：<strong id="shopTotal">¥0</strong></div>
+  </div>
+</div>
+
+<!-- ===== Log Tab ===== -->
+<div id="tab-log" class="tab-content hidden">
+  <div class="log-section">
+    <h2>📝 学习日志</h2>
+    <div id="logList"></div>
+  </div>
+</div>
+
+<!-- ===== Action Bar ===== -->
+<div class="action-bar">
+  <button class="action-btn" onclick="exportData()">📥 导出数据备份</button>
+  <button class="action-btn" onclick="importData()">📤 导入数据</button>
+  <button class="action-btn danger" onclick="resetData()">⚠️ 重置所有数据</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ==================== DATA: 6 PHASES × 44 WEEKS ====================
+const PHASES = [
+  {
+    id: 1, emoji: "🌱", name: "C语言筑基", color: "var(--green)", weeks: [1, 6],
+    desc: "打牢C语言基础，这是嵌入式的命根子。指针、结构体、位运算、内存布局，一个都不能少。",
+    goal: "产出物：用纯C写一个命令行菜单系统（struct+函数指针+文件操作），这是你C语言过关的标志。"
+  },
+  {
+    id: 2, emoji: "💡", name: "STM32入门", color: "var(--accent)", weeks: [7, 18],
+    desc: "从点亮第一盏LED开始，掌握GPIO/中断/定时器/串口/ADC/I2C/SPI等核心外设。用CubeIDE+HAL库。",
+    goal: "产出物：多功能实验台——OLED显示温湿度、按键切换页面、串口命令改参数。这是你第一个能写进简历的硬件项目。"
+  },
+  {
+    id: 3, emoji: "⚡", name: "RTOS与状态机", color: "var(--yellow)", weeks: [19, 26],
+    desc: "先学裸机状态机思想，再上FreeRTOS。理解任务、优先级、队列、信号量，学会多任务设计。",
+    goal: "产出物：用FreeRTOS重写阶段2的实验台——多任务架构+队列通信+完整错误处理。体现你的工程能力。"
+  },
+  {
+    id: 4, emoji: "📡", name: "通信与联网", color: "var(--purple)", weeks: [27, 34],
+    desc: "学ESP32(ESP-IDF框架)，掌握WiFi/BLE/HTTP/MQTT，做一个能联网的IoT设备。",
+    goal: "产出物：环境监测节点——ESP32采集数据→MQTT上报云平台→手机查看+远程控制。这是IoT方向的核心项目。"
+  },
+  {
+    id: 5, emoji: "🔧", name: "工程化与方向深入", color: "var(--orange)", weeks: [35, 40],
+    desc: "把项目做到生产级：分层架构、OTA升级、低功耗、文档。同时选定一个方向深入。",
+    goal: "产出物：一个完整的、能通过72h稳定性测试的毕业项目 + 一份技术博客/文档。这是你投实习的王牌。"
+  },
+  {
+    id: 6, emoji: "🚀", name: "实习冲刺", color: "var(--pink)", weeks: [41, 44],
+    desc: "准备简历、刷面试题、投递实习。重点准备C语言、STM32、RTOS、项目讲解。",
+    goal: "产出物：一份嵌入式实习Offer！简历上有2个完整项目+技术博客，面试能清晰讲出项目细节。"
+  }
+];
+
+// 44周详细任务计划
+const WEEKS = [
+  // ===== Phase 1: C语言筑基 (W1-W6) =====
+  { week: 1, phase: 1, title: "C环境搭建+基本语法复习",
+    tasks: [
+      { text: "安装VS Code + MinGW/gcc编译器，跑通第一个hello world", hint: "验证：能在终端用gcc编译运行.c文件" },
+      { text: "复习变量、数据类型、运算符、流程控制(if/for/while)", hint: "写5个小练习：温度转换、成绩等级、乘法表、斐波那契、猜数字" },
+      { text: "理解C程序编译流程：预处理→编译→汇编→链接", hint: "用gcc -E/-S/-c 分步编译，观察产物" }
+    ]},
+  { week: 2, phase: 1, title: "数组与字符串",
+    tasks: [
+      { text: "掌握一维数组、二维数组的定义和遍历", hint: "练习：冒泡排序、矩阵转置" },
+      { text: "理解C字符串（char数组）和<string.h>常用函数", hint: "手写strlen/strcpy/strcat/strcmp，再和库函数对比" },
+      { text: "理解数组名本质是指针，a[i]等价于*(a+i)", hint: "用指针遍历数组，理解指针运算" }
+    ]},
+  { week: 3, phase: 1, title: "函数与作用域",
+    tasks: [
+      { text: "掌握函数定义、声明、参数传递（值传递vs指针传递）", hint: "练习：用指针参数实现swap函数" },
+      { text: "理解局部变量/全局变量/static/auto的作用域和生命周期", hint: "写demo验证static变量的保持特性" },
+      { text: "理解函数声明(头文件)和定义(源文件)的分离", hint: "把swap写成多文件工程：.h声明 + .c定义 + main.c调用" }
+    ]},
+  { week: 4, phase: 1, title: "指针深入（重点周！）",
+    tasks: [
+      { text: "彻底理解指针：指针变量、取地址&、解引用*", hint: "画内存图，用printf打印地址和值" },
+      { text: "掌握指针与数组、指针算术、指针作为函数参数", hint: "练习：用指针实现字符串长度、查找、复制" },
+      { text: "理解指针数组、数组指针、二级指针（概念清楚即可）", hint: "重点区分 int *p[4] 和 int (*p)[4]" },
+      { text: "⚠️ 理解野指针、空指针、悬空指针的危害", hint: "嵌入式里指针错误=死机，必须重视" }
+    ]},
+  { week: 5, phase: 1, title: "结构体/联合/枚举+位运算",
+    tasks: [
+      { text: "掌握struct定义、初始化、成员访问、嵌套结构体", hint: "定义一个Student结构体，包含姓名/年龄/成绩数组" },
+      { text: "理解union的内存共享机制和使用场景", hint: "用union判断大小端——这是嵌入式常考题" },
+      { text: "掌握enum和#define定义常量的区别", hint: "理解enum有类型检查，更安全" },
+      { text: "⚠️ 位运算：& | ~ ^ << >>（嵌入式寄存器操作核心！）", hint: "练习：设置第n位、清除第n位、翻转第n位、获取第n位" },
+      { text: "了解位域(bit field)和__packed属性", hint: "理解结构体对齐和填充，用sizeof验证" }
+    ]},
+  { week: 6, phase: 1, title: "C语言综合项目+预处理+关键字",
+    tasks: [
+      { text: "掌握volatile/const/static关键字的真正含义（面试必考）", hint: "volatile告诉编译器不要优化，每次从内存读" },
+      { text: "理解预处理宏#define、条件编译#ifdef、头文件包含", hint: "写一个config.h用宏控制功能开关" },
+      { text: "掌握函数指针和回调函数机制", hint: "理解函数指针类型：void (*func)(int)" },
+      { text: "🎯 毕业项目：命令行菜单系统", hint: "struct+函数指针+文件读写，支持增删改查，这是阶段1的交付物！" },
+      { text: "📦 本周采购：STM32F407开发板+ST-Link+杜邦线+LED+按键+OLED", hint: "阶段2要用，提前买留出快递时间" }
+    ]},
+
+  // ===== Phase 2: STM32入门 (W7-W18) =====
+  { week: 7, phase: 2, title: "开发环境搭建+GPIO输出",
+    tasks: [
+      { text: "安装STM32CubeIDE，了解工程结构", hint: "CubeIDE=STM32CubeMX+IDE，一站式" },
+      { text: "用CubeMX配置时钟树和GPIO，生成工程", hint: "理解HSE/HSI/PLL，系统时钟配到168MHz(F407)" },
+      { text: "点亮第一盏LED！理解GPIO输出模式", hint: "HAL_GPIO_WritePin/TogglePin" },
+      { text: "理解STM32的GPIO8种工作模式", hint: "推挽/开漏/上拉/下拉/浮空，每种什么场景用" }
+    ]},
+  { week: 8, phase: 2, title: "GPIO输入+按键+中断",
+    tasks: [
+      { text: "配置GPIO输入模式，读取按键状态", hint: "HAL_GPIO_ReadPin" },
+      { text: "实现按键消抖（软件延时法）", hint: "理解机械抖动，10-20ms消抖" },
+      { text: "配置外部中断EXTI，中断方式响应按键", hint: "HAL_GPIO_EXTI_Callback" },
+      { text: "理解NVIC中断优先级和中断嵌套", hint: "抢占优先级vs子优先级" }
+    ]},
+  { week: 9, phase: 2, title: "串口UART通信",
+    tasks: [
+      { text: "配置UART，实现printf重定向到串口", hint: "重写fputc函数，以后调试全靠它" },
+      { text: "实现串口发送和接收（轮询方式）", hint: "HAL_UART_Transmit/Receive" },
+      { text: "理解串口帧格式：波特率/数据位/停止位/校验", hint: "常用：115200 8N1" },
+      { text: "实现串口中断接收+环形缓冲区", hint: "生产级代码必备技能" }
+    ]},
+  { week: 10, phase: 2, title: "定时器+PWM",
+    tasks: [
+      { text: "理解定时器基本原理：时钟→预分频→计数", hint: "计算：定时器时钟/(PSC+1)/(ARR+1) = 中断频率" },
+      { text: "配置定时器中断，实现精确延时", hint: "HAL_TIM_PeriodElapsedCallback" },
+      { text: "配置PWM输出，实现LED呼吸灯", hint: "理解CCR占空比调节" },
+      { text: "理解定时器的输入捕获模式（测频率/脉宽）", hint: "HAL_TIM_IC_CaptureCallback" }
+    ]},
+  { week: 11, phase: 2, title: "ADC模数转换",
+    tasks: [
+      { text: "配置ADC，读取电位器电压值", hint: "HAL_ADC_Start/GetValue" },
+      { text: "理解ADC分辨率、参考电压、转换模式", hint: "12位ADC: 0-4095 对应 0-3.3V" },
+      { text: "实现ADC多通道采集（DMA方式）", hint: "DMA是高性能采集必备" },
+      { text: "读取芯片内部温度传感器", hint: "熟悉ADC通道选择" }
+    ]},
+  { week: 12, phase: 2, title: "I2C协议+OLED屏幕驱动",
+    tasks: [
+      { text: "理解I2C协议原理：SCL/SDA/地址/ACK", hint: "7位地址+读写位，起始/停止条件" },
+      { text: "用HAL库配置I2C，驱动SSD1306 OLED屏", hint: "先用现成驱动库，能显示就行" },
+      { text: "实现OLED显示字符串、数字、简单图形", hint: "理解帧缓冲区概念" },
+      { text: "理解I2C的软件模拟和硬件差异", hint: "了解GPIO模拟I2C(Soft I2C)" }
+    ]},
+  { week: 13, phase: 2, title: "SPI协议+Flash/W25Q64",
+    tasks: [
+      { text: "理解SPI协议：MOSI/MISO/SCK/CS，4线全双工", hint: "比I2C快，但线多" },
+      { text: "配置SPI，读写W25Q64 SPI Flash", hint: "理解Flash页写/扇区擦除特性" },
+      { text: "理解SPI的CPOL/CPHA四种模式", hint: "Mode 0最常用" },
+      { text: "尝试驱动SPI接口的TFT彩屏（选做）", hint: "加分项" }
+    ]},
+  { week: 14, phase: 2, title: "传感器实战：MPU6050+DS18B20",
+    tasks: [
+      { text: "I2C驱动MPU6050陀螺仪+加速度计", hint: "读取三轴加速度/角速度，理解量程" },
+      { text: "单总线协议驱动DS18B20温度传感器", hint: "理解单总线时序，us级延时" },
+      { text: "OLED显示传感器数据，按键切页", hint: "整合前面学的所有外设" }
+    ]},
+  { week: 15, phase: 2, title: "看门狗+低功耗+RTC",
+    tasks: [
+      { text: "配置独立看门狗IWDG，理解其时钟来源", hint: "LSI驱动，独立于主时钟，防止死机" },
+      { text: "配置窗口看门狗WWDG，理解窗口概念", hint: "比IWDG更精确，用于检测时序异常" },
+      { text: "配置RTC实时时钟，实现日历功能", hint: "后备寄存器保存数据" },
+      { text: "了解STOP/STANDBY低功耗模式", hint: "为以后做低功耗产品打基础" }
+    ]},
+  { week: 16, phase: 2, title: "DMA+串口空闲中断",
+    tasks: [
+      { text: "理解DMA原理：不占CPU的数据搬运工", hint: "理解DMA通道/流/传输方向" },
+      { text: "配置DMA+UART空闲中断，实现不定长接收", hint: "生产级串口接收的标准方案" },
+      { text: "配置DMA+ADC多通道连续采集", hint: "高效数据采集" },
+      { text: "理解DMA双缓冲机制", hint: "进阶优化" }
+    ]},
+  { week: 17, phase: 2, title: "🎯 多功能实验台项目（上）",
+    tasks: [
+      { text: "项目规划：功能需求+模块划分+接口定义", hint: "先设计再写代码！画出系统框图" },
+      { text: "实现传感器层：温湿度采集+IMU数据", hint: "模块化设计，驱动和应用分离" },
+      { text: "实现显示层：OLED多页面UI框架", hint: "用函数指针实现页面切换" }
+    ]},
+  { week: 18, phase: 2, title: "🎯 多功能实验台项目（下）",
+    tasks: [
+      { text: "实现通信层：串口命令解析+参数配置", hint: "设计简单命令协议：CMD+PARAM" },
+      { text: "实现控制层：按键事件分发+LED/PWM控制", hint: "状态机管理按键长按短按" },
+      { text: "整合调试，记录演示视频", hint: "这是简历第一个项目，要能演示！拍照录像存档" }
+    ]},
+
+  // ===== Phase 3: RTOS与状态机 (W19-W26) =====
+  { week: 19, phase: 3, title: "裸机状态机思想",
+    tasks: [
+      { text: "理解裸机程序架构：while(1)轮询+中断", hint: "理解前后台系统" },
+      { text: "掌握switch-case状态机设计", hint: "用状态机实现按键消抖、菜单切换" },
+      { text: "理解时间片轮询调度", hint: "用定时器实现简单的多任务调度" },
+      { text: "理解状态机+事件驱动架构", hint: "嵌入式裸机最常用的架构模式" }
+    ]},
+  { week: 20, phase: 3, title: "FreeRTOS入门",
+    tasks: [
+      { text: "CubeIDE集成FreeRTOS，创建第一个任务", hint: "osThreadNew / xTaskCreate" },
+      { text: "理解任务状态：就绪/运行/阻塞/挂起", hint: "画任务状态转换图" },
+      { text: "理解任务优先级和调度算法", hint: "高优先级抢占低优先级，同优先级时间片轮转" },
+      { text: "掌握vTaskDelay和vTaskDelayUntil的区别", hint: "相对延时vs绝对延时" }
+    ]},
+  { week: 21, phase: 3, title: "队列+信号量",
+    tasks: [
+      { text: "掌握队列(Queue)实现任务间数据传递", hint: "xQueueSend/xQueueReceive" },
+      { text: "掌握二值信号量(Binary Semaphore)同步", hint: "中断释放，任务获取" },
+      { text: "掌握计数信号量(Counting Semaphore)", hint: "资源池管理" },
+      { text: "理解优先级翻转问题", hint: "为什么需要优先级继承" }
+    ]},
+  { week: 22, phase: 3, title: "互斥量+事件组",
+    tasks: [
+      { text: "掌握互斥量(Mutex)保护共享资源", hint: "理解互斥量vs信号量的区别：优先级继承" },
+      { text: "掌握事件标志组(Event Group)", hint: "多事件等待：等待多个条件同时满足" },
+      { text: "理解死锁的产生和预防", hint: "避免交叉加锁" },
+      { text: "掌握软件定时器(Software Timer)", hint: "代替硬件定时器，更灵活" }
+    ]},
+  { week: 23, phase: 3, title: "中断管理与ISR安全",
+    tasks: [
+      { text: "⚠️ 掌握FromISR API的使用规则", hint: "中断里只能用FromISR版本的API！" },
+      { text: "理解portYIELD_FROM_ISR的作用", hint: "中断退出时判断是否需要切换任务" },
+      { text: "理解中断延迟和中断嵌套", hint: "BASEPRI寄存器屏蔽" },
+      { text: "掌握队列从中断发送到任务的模式", hint: "ISR→Queue→Task，最经典的架构" }
+    ]},
+  { week: 24, phase: 3, title: "任务通知+内存管理",
+    tasks: [
+      { text: "掌握任务通知(Task Notification)", hint: "比信号量更轻量，一对一通信" },
+      { text: "理解FreeRTOS堆管理：heap_1到heap_5", hint: "嵌入式通常用heap_4" },
+      { text: "理解栈溢出检测和uxTaskGetStackHighWaterMark", hint: "调试时检查栈剩余空间" },
+      { text: "⚠️ 理解为什么RTOS中慎用malloc", hint: "内存碎片+不确定性延迟" }
+    ]},
+  { week: 25, phase: 3, title: "🎯 FreeRTOS重构实验台（上）",
+    tasks: [
+      { text: "架构设计：任务划分+优先级+通信方式", hint: "传感器任务(高)>控制任务>显示任务(低)" },
+      { text: "实现传感器任务+数据队列", hint: "传感器任务采集→队列→处理任务" },
+      { text: "实现显示任务+UI刷新", hint: "显示任务从队列取数据刷新" }
+    ]},
+  { week: 26, phase: 3, title: "🎯 FreeRTOS重构实验台（下）",
+    tasks: [
+      { text: "实现通信任务+命令解析", hint: "串口任务接收→队列→命令处理任务" },
+      { text: "添加完整错误处理和看门狗", hint: "任务卡死时看门狗复位" },
+      { text: "栈深度分析+稳定性测试24h", hint: "uxTaskGetStackHighWaterMark检查，不能溢出！" },
+      { text: "记录演示视频+写项目文档", hint: "简历第二个项目，体现工程能力" }
+    ]},
+
+  // ===== Phase 4: 通信与联网 (W27-W34) =====
+  { week: 27, phase: 4, title: "ESP32+ESP-IDF入门",
+    tasks: [
+      { text: "📦 采购：ESP32-S3开发板（确认买到了）", hint: "ESP32-S3比ESP32性能强，适合学习" },
+      { text: "安装ESP-IDF开发环境，理解工程结构", hint: "idf.py build/flash/monitor" },
+      { text: "理解ESP-IDF组件系统+CMake构建", hint: "和STM32的工程管理完全不同" },
+      { text: "点灯+串口printf，验证环境", hint: "ESP-IDF用esp_log系列API" }
+    ]},
+  { week: 28, phase: 4, title: "ESP32 WiFi连接",
+    tasks: [
+      { text: "配置WiFi Station模式连接路由器", hint: "esp_wifi_connect" },
+      { text: "理解WiFi事件循环和事件处理", hint: "事件驱动架构是ESP-IDF核心" },
+      { text: "配置SoftAP模式，手机连接ESP32", hint: "理解AP+STA共存" },
+      { text: "实现WiFi自动重连机制", hint: "断线重连是生产级必备" }
+    ]},
+  { week: 29, phase: 4, title: "HTTP客户端+JSON",
+    tasks: [
+      { text: "使用esp_http_client发起GET/POST请求", hint: "理解HTTP协议基础" },
+      { text: "学习cJSON库解析和生成JSON", hint: "IoT数据交换最常用格式" },
+      { text: "调用免费API获取天气数据", hint: "心知天气/和风天气免费版" },
+      { text: "理解NVS Flash存储WiFi配置", hint: "重启不丢失配置" }
+    ]},
+  { week: 30, phase: 4, title: "MQTT协议入门",
+    tasks: [
+      { text: "理解MQTT协议：Broker/Topic/QoS/Retain", hint: "IoT最常用协议，必须掌握" },
+      { text: "搭建本地Mosquitto Broker测试", hint: "先本地调通再上云" },
+      { text: "用ESP32连接MQTT Broker，发布订阅消息", hint: "esp_mqtt_client" },
+      { text: "理解QoS 0/1/2的区别和选择", hint: "IoT通常用QoS 1" }
+    ]},
+  { week: 31, phase: 4, title: "BLE蓝牙入门",
+    tasks: [
+      { text: "理解BLE协议栈：GAP/GATT/Service/Characteristic", hint: "BLE比经典蓝牙复杂，概念多" },
+      { text: "配置ESP32 BLE广播，手机扫描看到设备", hint: "NimBLE协议栈（ESP-IDF推荐）" },
+      { text: "实现GATT Server，定义自定义Service", hint: "理解UUID/属性/读写" },
+      { text: "手机用nRF Connect连接ESP32读写数据", hint: "BLE调试神器" }
+    ]},
+  { week: 32, phase: 4, title: "🎯 IoT环境监测项目（上）",
+    tasks: [
+      { text: "项目设计：传感器+WiFi+MQTT+云端+手机", hint: "画系统架构图" },
+      { text: "实现传感器采集（温湿度/光照）", hint: "接I2C/SPI传感器到ESP32" },
+      { text: "实现MQTT上报数据到云平台", hint: "阿里云IoT/EMQX/自建Broker" }
+    ]},
+  { week: 33, phase: 4, title: "🎯 IoT环境监测项目（中）",
+    tasks: [
+      { text: "实现云端数据存储和可视化", hint: "Grafana/Node-RED/自建Web" },
+      { text: "实现手机端/网页查看数据", hint: "简单Web页面即可" },
+      { text: "实现下行控制：手机远程控制LED/继电器", hint: "MQTT订阅控制topic" }
+    ]},
+  { week: 34, phase: 4, title: "🎯 IoT环境监测项目（下）+OTA",
+    tasks: [
+      { text: "实现OTA空中固件升级", hint: "esp_ota_ops，生产级必备" },
+      { text: "添加WiFi断线重连+MQTT断线重连", hint: "网络不稳定时的容错" },
+      { text: "稳定性测试+演示视频+文档", hint: "简历第三个项目，IoT方向核心项目" }
+    ]},
+
+  // ===== Phase 5: 工程化与方向深入 (W35-W40) =====
+  { week: 35, phase: 5, title: "代码工程化+Git+文档",
+    tasks: [
+      { text: "学习Git版本管理（你应该有基础）", hint: "commit规范、分支管理、README" },
+      { text: "学习代码分层架构：HAL/驱动/服务/应用", hint: "重构之前的项目" },
+      { text: "学习MISRA C规范要点（不用全背，有意识）", hint: "工业级代码标准" },
+      { text: "给项目写README+架构文档+接口文档", hint: "开源项目标配" }
+    ]},
+  { week: 36, phase: 5, title: "调试技术+静态分析",
+    tasks: [
+      { text: "掌握SWD/JTAG单步调试STM32", hint: "断点、查看变量、寄存器" },
+      { text: "学习使用逻辑分析仪抓I2C/SPI时序", hint: "淘宝几十块的USB逻辑分析仪够用" },
+      { text: "学习cppcheck静态代码分析", hint: "发现潜在bug" },
+      { text: "掌握串口Log分级输出(DEBUG/INFO/WARN/ERROR)", hint: "esp_log_level_set" }
+    ]},
+  { week: 37, phase: 5, title: "低功耗设计",
+    tasks: [
+      { text: "STM32 STOP模式+RTC唤醒实验", hint: "测量功耗对比" },
+      { text: "ESP32 light sleep / deep sleep", hint: "理解唤醒源" },
+      { text: "理解低功耗设计原则：降频/关外设/间歇工作", hint: "电流测量方法" },
+      { text: "给IoT项目加低功耗模式", hint: "电池供电场景" }
+    ]},
+  { week: 38, phase: 5, title: "方向深入（根据选择）",
+    tasks: [
+      { text: "根据你选的方向做深入项目", hint: "电机控制/IoT/工业控制/低功耗等" },
+      { text: "阅读该方向的开源项目源码", hint: "GitHub找star多的项目" },
+      { text: "写1-2篇技术博客（CSDN/掘金/个人博客）", hint: "简历加分项，体现表达能力" }
+    ]},
+  { week: 39, phase: 5, title: "毕业项目打磨（上）",
+    tasks: [
+      { text: "选定一个毕业项目，整合所有技能", hint: "这是投实习的王牌项目" },
+      { text: "完善功能+边界测试+异常处理", hint: "考虑所有异常情况" },
+      { text: "性能优化：内存/速度/功耗", hint: "有数据对比最好" }
+    ]},
+  { week: 40, phase: 5, title: "毕业项目打磨（下）",
+    tasks: [
+      { text: "72小时稳定性测试", hint: "不能死机/内存泄漏/栈溢出" },
+      { text: "录制完整演示视频", hint: "3-5分钟，讲清楚功能和亮点" },
+      { text: "写项目技术文档+架构图+源码注释", hint: "面试时讲项目就靠这个" }
+    ]},
+
+  // ===== Phase 6: 实习冲刺 (W41-W44) =====
+  { week: 41, phase: 6, title: "简历准备",
+    tasks: [
+      { text: "写嵌入式方向简历（一页纸）", hint: "项目用STAR法则描述：场景-任务-行动-结果" },
+      { text: "整理GitHub项目+README+演示链接", hint: "面试官会看你的GitHub" },
+      { text: "整理技术博客链接", hint: "证明你的学习能力和表达能力" },
+      { text: "请学长/老师帮忙review简历", hint: "多改几版" }
+    ]},
+  { week: 42, phase: 6, title: "面试题刷题",
+    tasks: [
+      { text: "C语言面试题：指针/内存/位运算/关键字", hint: "volatile/const/static必考" },
+      { text: "STM32面试题：外设原理/中断/DMA", hint: "理解原理而不只是会用" },
+      { text: "RTOS面试题：任务调度/通信/优先级翻转", hint: "FreeRTOS是重点" },
+      { text: "计算机基础：数据结构/操作系统/网络", hint: "你是计算机专业，这是优势" }
+    ]},
+  { week: 43, phase: 6, title: "模拟面试+项目讲解",
+    tasks: [
+      { text: "准备项目讲解：能讲清架构/难点/优化", hint: "面试必问项目，要讲得清楚" },
+      { text: "找同学/老师模拟面试", hint: "至少模拟3次" },
+      { text: "准备常见非技术问题：为什么选嵌入式等", hint: "真诚+有思考" },
+      { text: "整理面试问题清单查漏补缺", hint: "每次面试后复盘" }
+    ]},
+  { week: 44, phase: 6, title: "投递实习+面试",
+    tasks: [
+      { text: "投递实习：BOSS直聘/实习僧/牛客/官网", hint: "嵌入式实习/固件开发/IoT开发" },
+      { text: "目标公司：大厂实习/嵌入式创业公司/硬件公司", hint: "先拿到offer再挑" },
+      { text: "每次面试后记录问题和复盘", hint: "快速迭代" },
+      { text: "🎉 拿到Offer！恭喜你完成了从零到实习的旅程", hint: "即使没拿到，这44周的学习也让你远超同龄人" }
+    ]}
+];
+
+// 里程碑
+const MILESTONES = [
+  { week: 6, title: "C语言毕业项目", desc: "命令行菜单系统（struct+函数指针+文件操作）", icon: "💻" },
+  { week: 12, title: "第一个外设驱动", desc: "OLED屏幕显示数据，掌握I2C协议", icon: "📺" },
+  { week: 18, title: "多功能实验台项目", desc: "STM32综合项目，简历第一个硬件项目", icon: "🔬" },
+  { week: 26, title: "FreeRTOS重构项目", desc: "多任务架构+队列通信+稳定性测试", icon: "⚡" },
+  { week: 34, title: "IoT联网项目", desc: "ESP32+MQTT+云平台+手机控制", icon: "🌐" },
+  { week: 40, title: "毕业项目完成", desc: "72h稳定性测试通过+演示视频+技术文档", icon: "🏆" },
+  { week: 44, title: "拿到实习Offer", desc: "44周努力结出果实", icon: "🚀" }
+];
+
+// 方向探索
+const DIRECTIONS = [
+  { id: "iot", name: "IoT/智能硬件", emoji: "📡", difficulty: "easy", diffLabel: "入门友好",
+    desc: "WiFi/BLE联网设备、智能家居、穿戴设备。岗位多，门槛相对低，最适合实习入门。",
+    tech: "ESP32 / STM32+WiFi模块 / MQTT / BLE / 云平台" },
+  { id: "motor", name: "电机控制", emoji: "⚙️", difficulty: "hard", diffLabel: "门槛较高",
+    desc: "无刷电机FOC控制、伺服系统、机器人关节。技术门槛高但含金量大，车企/机器人公司需求大。",
+    tech: "STM32高级定时器 / FOC算法 / 编码器 / 电流环PID / SVPWM" },
+  { id: "industrial", name: "工业控制", emoji: "🏭", difficulty: "mid", diffLabel: "中等",
+    desc: "PLC、工控机、现场总线。工业领域稳定，但需要学协议栈较多。",
+    tech: "Modbus RTU/TCP / CAN总线 / EtherCAT / RS485" },
+  { id: "lowpower", name: "低功耗/穿戴", emoji: "⌚", difficulty: "mid", diffLabel: "中等",
+    desc: "智能手表、健康监测、BLE设备。需要在极低功耗下工作，对硬件理解要求高。",
+    tech: "Nordic nRF / BLE / 电源管理 / STOP模式 / RTC" },
+  { id: "embedded_linux", name: "嵌入式Linux", emoji: "🐧", difficulty: "hard", diffLabel: "门槛较高",
+    desc: "高端设备、网关、摄像头。薪资高但学习曲线陡，适合计算机专业发挥软件优势。",
+    tech: "Linux驱动 / Yocto / 设备树 / 内核模块 / Qt" },
+  { id: "auto", name: "汽车电子", emoji: "🚗", difficulty: "hard", diffLabel: "门槛较高",
+    desc: "ECU、车机、ADAS。车规级要求严格，有AUTOSAR等专门框架，适合长期发展。",
+    tech: "CAN/CAN-FD / AUTOSAR / ISO26262 / 车规MCU" }
+];
+
+// 采购清单
+const SHOPPING_LIST = [
+  { name: "STM32F407VET6开发板", price: 60, when: "W6前", essential: true, note: "核心板，资料多" },
+  { name: "ST-Link V2调试器", price: 15, when: "W6前", essential: true, note: "下载调试必备" },
+  { name: "杜邦线(公母/公公各一排)", price: 5, when: "W6前", essential: true, note: "连接用" },
+  { name: "面包板×2", price: 8, when: "W6前", essential: true, note: "搭电路" },
+  { name: "LED红绿蓝各10个+电阻包", price: 8, when: "W6前", essential: true, note: "GPIO实验" },
+  { name: "轻触按键×20", price: 3, when: "W6前", essential: true, note: "输入实验" },
+  { name: "0.96寸OLED屏(I2C)", price: 12, when: "W11前", essential: true, note: "I2C驱动" },
+  { name: "MPU6050陀螺仪模块", price: 8, when: "W13前", essential: true, note: "I2C传感器" },
+  { name: "DS18B20温度传感器", price: 4, when: "W13前", essential: true, note: "单总线协议" },
+  { name: "USB转TTL串口模块(CH340)", price: 6, when: "W8前", essential: true, note: "串口调试" },
+  { name: "逻辑分析仪(8通道USB)", price: 35, when: "W35前", essential: false, note: "抓时序用" },
+  { name: "ESP32-S3开发板", price: 30, when: "W26前", essential: true, note: "阶段4联网" },
+  { name: "DHT11温湿度传感器", price: 6, when: "W31前", essential: true, note: "IoT项目" },
+  { name: "光敏电阻模块", price: 3, when: "W31前", essential: false, note: "IoT项目" },
+  { name: "继电器模块", price: 5, when: "W32前", essential: false, note: "远程控制" },
+  { name: "万用表", price: 30, when: "W7前", essential: true, note: "调试必备" }
+];
+
+// ==================== STATE ====================
+const START_DATE = new Date('2025-07-31');
+const TARGET_DATE = new Date('2026-07-01');
+const STORAGE_KEY = 'embedded_intern_tracker_v1';
+
+let state = {
+  tasks: {},        // { [weekIdx]: { [taskIdx]: true } }
+  checkins: {},     // { [dateStr]: { checkin, time, mood, note } }
+  shop: {},         // { [itemIdx]: true }
+  direction: null,  // selected direction id
+  currentWeek: 1
+};
+
+// 计算当前是第几周
+function calcCurrentWeek() {
+  const now = new Date();
+  const diff = now - START_DATE;
+  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+  return Math.max(1, Math.min(44, Math.floor(days / 7) + 1));
+}
+
+function dateStr(d) {
+  const date = d instanceof Date ? d : new Date(d);
+  return date.toISOString().slice(0, 10);
+}
+
+function todayStr() {
+  return dateStr(new Date());
+}
+
+// ==================== STORAGE ====================
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch(e) { console.error('Save failed', e); }
+}
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      state = { ...state, ...parsed };
+    }
+  } catch(e) { console.error('Load failed', e); }
+  state.currentWeek = calcCurrentWeek();
+}
+
+// ==================== RENDER: Countdown ====================
+function renderCountdown() {
+  const now = new Date();
+  const diff = TARGET_DATE - now;
+  const days = Math.max(0, Math.floor(diff / (1000 * 60 * 60 * 24)));
+  const weeks = Math.floor(days / 7);
+  const totalDays = Math.floor((TARGET_DATE - START_DATE) / (1000 * 60 * 60 * 24));
+  const passedDays = Math.floor((now - START_DATE) / (1000 * 60 * 60 * 24));
+  const progressPct = Math.min(100, Math.max(0, (passedDays / totalDays * 100)));
+
+  const items = [
+    { num: days, label: '距离目标(天)', cls: days < 30 ? 'urgent' : days < 90 ? 'warning' : 'ok' },
+    { num: weeks, label: '剩余(周)', cls: 'accent' },
+    { num: state.currentWeek, label: '当前第N周', cls: 'ok' },
+    { num: progressPct.toFixed(0) + '%', label: '时间进度', cls: 'accent' }
+  ];
+
+  document.getElementById('countdownBar').innerHTML = items.map(i =>
+    `<div class="countdown-item ${i.cls}"><div class="num">${i.num}</div><div class="label">${i.label}</div></div>`
+  ).join('');
+}
+
+// ==================== RENDER: Stats ====================
+function renderStats() {
+  const checkinDays = Object.values(state.checkins).filter(c => c.checkin === 'yes');
+  const totalDays = checkinDays.length;
+  const totalHours = checkinDays.reduce((sum, c) => sum + (c.time || 0), 0);
+
+  // streak
+  let streak = 0;
+  const today = new Date();
+  for (let i = 0; i < 365; i++) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    const ds = dateStr(d);
+    if (state.checkins[ds] && state.checkins[ds].checkin === 'yes') {
+      streak++;
+    } else if (i > 0) {
+      break;
+    }
+  }
+
+  // tasks
+  let totalTasks = 0, doneTasks = 0;
+  WEEKS.forEach((w, wi) => {
+    w.tasks.forEach((t, ti) => {
+      totalTasks++;
+      if (state.tasks[wi] && state.tasks[wi][ti]) doneTasks++;
+    });
+  });
+
+  document.getElementById('streakNum').textContent = streak;
+  document.getElementById('totalDays').textContent = totalDays;
+  document.getElementById('totalHours').textContent = totalHours.toFixed(1) + 'h';
+  document.getElementById('taskDone').textContent = doneTasks + '/' + totalTasks;
+}
+
+// ==================== RENDER: Overall Progress ====================
+function renderOverallProgress() {
+  const grid = document.getElementById('phaseGrid');
+  let totalTasks = 0, doneTasks = 0;
+
+  grid.innerHTML = PHASES.map(p => {
+    let pt = 0, pd = 0;
+    WEEKS.forEach((w, wi) => {
+      if (w.phase === p.id) {
+        w.tasks.forEach((t, ti) => {
+          pt++;
+          totalTasks++;
+          if (state.tasks[wi] && state.tasks[wi][ti]) { pd++; doneTasks++; }
+        });
+      }
+    });
+    const pct = pt > 0 ? Math.round(pd / pt * 100) : 0;
+    const isActive = p.weeks[0] <= state.currentWeek && state.currentWeek <= p.weeks[1];
+    return `<div class="phase-cell ${isActive ? 'active' : ''}" onclick="switchTab('plan'); scrollToPhase(${p.id})">
+      <div class="phase-emoji">${p.emoji}</div>
+      <div class="phase-name">${p.name}</div>
+      <div class="phase-pct" style="color: ${pct === 100 ? 'var(--green)' : 'var(--text)'}">${pct}%</div>
+    </div>`;
+  }).join('');
+
+  const overallPct = totalTasks > 0 ? Math.round(doneTasks / totalTasks * 100) : 0;
+  document.getElementById('overallBar').style.width = overallPct + '%';
+  document.getElementById('overallText').textContent = `总进度 ${overallPct}% (${doneTasks}/${totalTasks} 任务完成)`;
+}
+
+// ==================== RENDER: Phase View (Plan Tab) ====================
+function renderPhaseView() {
+  const container = document.getElementById('phaseView');
+  container.innerHTML = PHASES.map(p => {
+    const weeksHtml = WEEKS.filter(w => w.phase === p.id).map(w => {
+      const wi = WEEKS.indexOf(w);
+      let dt = 0;
+      w.tasks.forEach((t, ti) => { if (state.tasks[wi] && state.tasks[wi][ti]) dt++; });
+      const pct = w.tasks.length > 0 ? Math.round(dt / w.tasks.length * 100) : 0;
+      const isCurrent = wi + 1 === state.currentWeek;
+      const isDone = pct === 100;
+
+      const tasksHtml = w.tasks.map((t, ti) => {
+        const checked = state.tasks[wi] && state.tasks[wi][ti];
+        return `<li class="task-item ${checked ? 'checked' : ''}">
+          <div class="task-check ${checked ? 'checked' : ''}" onclick="toggleTask(${wi}, ${ti})"></div>
+          <div class="task-content">
+            <div class="task-text">${t.text}</div>
+            ${t.hint ? `<div class="task-hint">💡 ${t.hint}</div>` : ''}
+          </div>
+        </li>`;
+      }).join('');
+
+      return `<div class="week-card ${isCurrent ? 'current' : ''} ${isDone ? 'done' : ''}">
+        <div class="week-header">
+          <div class="week-title"><span class="week-num">W${w.week}</span>${w.title}</div>
+          <div class="week-progress-mini">
+            <div class="mini-bar-bg"><div class="mini-bar-fill" style="width: ${pct}%"></div></div>
+            <span>${dt}/${w.tasks.length}</span>
+          </div>
+        </div>
+        <ul class="task-list">${tasksHtml}</ul>
+      </div>`;
+    }).join('');
+
+    return `<div id="phase-${p.id}">
+      <div class="phase-view-header">
+        <h2>${p.emoji} 阶段${p.id}：${p.name}</h2>
+        <span class="phase-tag">W${p.weeks[0]}-W${p.weeks[1]}</span>
+      </div>
+      <div class="phase-desc">${p.desc}</div>
+      <div class="phase-goal"><strong>🎯 目标：</strong>${p.goal}</div>
+      ${weeksHtml}
+    </div>`;
+  }).join('');
+}
+
+function scrollToPhase(phaseId) {
+  const el = document.getElementById('phase-' + phaseId);
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ==================== RENDER: Today Tasks ====================
+function renderTodayTasks() {
+  const wi = state.currentWeek - 1;
+  const week = WEEKS[wi];
+  if (!week) { document.getElementById('todayTasks').innerHTML = '<p>计划已完成！</p>'; return; }
+
+  const phase = PHASES.find(p => p.id === week.phase);
+  const tasksHtml = week.tasks.map((t, ti) => {
+    const checked = state.tasks[wi] && state.tasks[wi][ti];
+    return `<div class="focus-task">
+      <div class="task-check ${checked ? 'checked' : ''}" onclick="toggleTask(${wi}, ${ti})"></div>
+      <div class="task-content"><div class="task-text">${t.text}</div></div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('todayTasks').innerHTML =
+    `<div style="margin-bottom:8px; font-size:12px; color:var(--text-muted);">
+      ${phase.emoji} 阶段${phase.id} · 第${week.week}周 · ${week.title}
+    </div>${tasksHtml}`;
+}
+
+// ==================== RENDER: Daily Checkin ====================
+function renderDailyCheckin() {
+  const today = todayStr();
+  const todayDate = new Date();
+  const dateLabel = todayDate.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
+  document.getElementById('todayDate').textContent = '📅 ' + dateLabel;
+  const d2 = document.getElementById('todayDate2');
+  if (d2) d2.textContent = '📅 ' + dateLabel;
+
+  const c = state.checkins[today] || {};
+
+  // checkin buttons
+  document.querySelectorAll('[data-checkin]').forEach(btn => {
+    btn.classList.toggle('selected', btn.dataset.checkin === c.checkin);
+  });
+  document.querySelectorAll('[data-time]').forEach(btn => {
+    btn.classList.toggle('selected', parseFloat(btn.dataset.time) === c.time);
+  });
+  document.querySelectorAll('[data-mood]').forEach(btn => {
+    btn.classList.toggle('selected', btn.dataset.mood === c.mood);
+  });
+
+  // note
+  const noteEl = document.getElementById('noteInput');
+  const noteEl2 = document.getElementById('noteInput2');
+  if (noteEl) noteEl.value = c.note || '';
+  if (noteEl2) noteEl2.value = c.note || '';
+
+  // week hours
+  const weekStart = new Date(todayDate);
+  weekStart.setDate(weekStart.getDate() - weekStart.getDay());
+  let weekHours = 0;
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(weekStart);
+    d.setDate(d.getDate() + i);
+    const ds = dateStr(d);
+    if (state.checkins[ds] && state.checkins[ds].checkin === 'yes') {
+      weekHours += state.checkins[ds].time || 0;
+    }
+  }
+  const wh = document.getElementById('weekHours');
+  if (wh) wh.textContent = weekHours.toFixed(1) + 'h';
+}
+
+function setCheckin(val) {
+  const today = todayStr();
+  if (!state.checkins[today]) state.checkins[today] = {};
+  state.checkins[today].checkin = val;
+  saveState();
+  renderDailyCheckin();
+  renderStats();
+  renderCalendar();
+  renderEncouragement();
+  if (val === 'yes') showToast('打卡成功！继续保持 🔥');
+}
+
+function setTime(val) {
+  const today = todayStr();
+  if (!state.checkins[today]) state.checkins[today] = {};
+  state.checkins[today].time = val;
+  if (!state.checkins[today].checkin) state.checkins[today].checkin = 'yes';
+  saveState();
+  renderDailyCheckin();
+  renderStats();
+  renderCalendar();
+}
+
+function setMood(val) {
+  const today = todayStr();
+  if (!state.checkins[today]) state.checkins[today] = {};
+  state.checkins[today].mood = val;
+  if (!state.checkins[today].checkin) state.checkins[today].checkin = 'yes';
+  saveState();
+  renderDailyCheckin();
+}
+
+// Note input with debounce
+let noteTimer;
+function setupNoteListener() {
+  ['noteInput', 'noteInput2'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('input', () => {
+      clearTimeout(noteTimer);
+      noteTimer = setTimeout(() => {
+        const today = todayStr();
+        if (!state.checkins[today]) state.checkins[today] = {};
+        state.checkins[today].note = el.value;
+        // sync both
+        const other = document.getElementById(id === 'noteInput' ? 'noteInput2' : 'noteInput');
+        if (other) other.value = el.value;
+        saveState();
+        renderLog();
+      }, 500);
+    });
+  });
+}
+
+// ==================== Task Toggle ====================
+function toggleTask(weekIdx, taskIdx) {
+  if (!state.tasks[weekIdx]) state.tasks[weekIdx] = {};
+  state.tasks[weekIdx][taskIdx] = !state.tasks[weekIdx][taskIdx];
+  saveState();
+  renderPhaseView();
+  renderTodayTasks();
+  renderOverallProgress();
+  renderStats();
+  renderMilestones();
+  renderEncouragement();
+  if (state.tasks[weekIdx][taskIdx]) showToast('任务完成！👍');
+}
+
+// ==================== RENDER: Calendar ====================
+function renderCalendar() {
+  const grid = document.getElementById('calGrid');
+  const today = new Date();
+  const todayDs = todayStr();
+
+  // Show last 140 days (20 weeks) + future 7 days
+  const startOffset = 140;
+  const startDate = new Date(today);
+  startDate.setDate(startDate.getDate() - startOffset);
+
+  // Align to start of week (Monday)
+  const dayOfWeek = startDate.getDay();
+  startDate.setDate(startDate.getDate() - (dayOfWeek === 0 ? 6 : dayOfWeek - 1));
+
+  let html = '';
+  const weekdays = ['一', '二', '三', '四', '五', '六', '日'];
+  weekdays.forEach(d => { html += `<div class="cal-weekday">${d}</div>`; });
+
+  const totalDays = 140 + 14; // show 20+2 weeks
+  for (let i = 0; i < totalDays; i++) {
+    const d = new Date(startDate);
+    d.setDate(d.getDate() + i);
+    const ds = dateStr(d);
+    const c = state.checkins[ds];
+    let level = 0;
+    if (c && c.checkin === 'yes') {
+      const h = c.time || 0;
+      if (h >= 3) level = 4;
+      else if (h >= 2) level = 3;
+      else if (h >= 1) level = 2;
+      else level = 1;
+    }
+    const isToday = ds === todayDs;
+    const isFuture = d > today;
+    html += `<div class="cal-cell level-${level} ${isToday ? 'today' : ''} ${isFuture ? 'future' : ''}" title="${ds}${c && c.note ? '\n' + c.note : ''}">${d.getDate()}</div>`;
+  }
+
+  grid.innerHTML = html;
+}
+
+// ==================== RENDER: Milestones ====================
+function renderMilestones() {
+  const list = document.getElementById('milestoneList');
+  list.innerHTML = MILESTONES.map(m => {
+    // Check if milestone achieved (all tasks in that week done)
+    const wi = m.week - 1;
+    const week = WEEKS[wi];
+    let allDone = false;
+    if (week) {
+      allDone = week.tasks.every((t, ti) => state.tasks[wi] && state.tasks[wi][ti]);
+    }
+    return `<div class="milestone ${allDone ? 'achieved' : ''}">
+      <div class="milestone-icon">${allDone ? '✅' : m.icon}</div>
+      <div class="milestone-info">
+        <div class="ms-title">${m.title}</div>
+        <div class="ms-desc">${m.desc} · 第${m.week}周</div>
+      </div>
+      <div class="milestone-status ${allDone ? 'ms-done' : 'ms-pending'}">${allDone ? '已完成' : '未完成'}</div>
+    </div>`;
+  }).join('');
+}
+
+// ==================== RENDER: Directions ====================
+function renderDirections() {
+  const list = document.getElementById('dirList');
+  list.innerHTML = DIRECTIONS.map(d => {
+    const selected = state.direction === d.id;
+    const diffClass = d.difficulty === 'easy' ? 'diff-easy' : d.difficulty === 'mid' ? 'diff-mid' : 'diff-hard';
+    return `<div class="dir-card ${selected ? 'selected' : ''}" onclick="selectDirection('${d.id}')">
+      <div class="dir-card-head">
+        <div class="dir-name">${d.emoji} ${d.name}</div>
+        <div class="dir-difficulty ${diffClass}">${d.diffLabel}</div>
+      </div>
+      <div class="dir-desc">${d.desc}</div>
+      <div class="dir-tech">🔧 核心技术：${d.tech}</div>
+    </div>`;
+  }).join('');
+}
+
+function selectDirection(id) {
+  state.direction = state.direction === id ? null : id;
+  saveState();
+  renderDirections();
+  showToast('方向已记录！第5周会基于此方向规划深入项目');
+}
+
+// ==================== RENDER: Shopping List ====================
+function renderShopping() {
+  const table = document.getElementById('shopTable');
+  let total = 0;
+  let bought = 0;
+
+  table.innerHTML = `<thead><tr>
+    <th></th><th>物品</th><th>价格</th><th>购买时间</th><th>备注</th>
+  </tr></thead><tbody>` + SHOPPING_LIST.map((item, i) => {
+    const checked = state.shop[i];
+    if (!checked) total += item.price;
+    else bought++;
+    return `<tr>
+      <td><div class="task-check ${checked ? 'checked' : ''}" onclick="toggleShop(${i})"></div></td>
+      <td class="item-name">${item.essential ? '⭐ ' : ''}${item.name}</td>
+      <td class="item-price">¥${item.price}</td>
+      <td class="item-when">${item.when}</td>
+      <td class="item-when">${item.note}</td>
+    </tr>`;
+  }).join('') + `</tbody>`;
+
+  document.getElementById('shopTotal').textContent = '¥' + total + ` (已购${bought}件)`;
+}
+
+function toggleShop(i) {
+  state.shop[i] = !state.shop[i];
+  saveState();
+  renderShopping();
+}
+
+// ==================== RENDER: Log ====================
+function renderLog() {
+  const list = document.getElementById('logList');
+  const entries = Object.entries(state.checkins)
+    .filter(([d, c]) => c.checkin === 'yes')
+    .sort((a, b) => b[0].localeCompare(a[0]));
+
+  if (entries.length === 0) {
+    list.innerHTML = '<div class="log-empty">还没有打卡记录，开始你的第一次打卡吧！</div>';
+    return;
+  }
+
+  const moodMap = { great: '🔥 状态爆表', good: '👍 不错', ok: '😐 一般', tired: '😴 疲惫' };
+  list.innerHTML = entries.map(([date, c]) => {
+    const d = new Date(date);
+    const dateLabel = d.toLocaleDateString('zh-CN', { month: 'long', day: 'numeric', weekday: 'short' });
+    return `<div class="log-entry">
+      <div>
+        <span class="log-date">${dateLabel}</span>
+        <span class="log-time">⏱️ ${c.time || 0}h</span>
+        ${c.mood ? `<span style="color:var(--text-dim); font-size:11px; margin-left:8px">${moodMap[c.mood] || ''}</span>` : ''}
+      </div>
+      ${c.note ? `<div class="log-note">${c.note}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+// ==================== Encouragement ====================
+function renderEncouragement() {
+  const quotes = [
+    { q: "千里之行，始于足下。今天的第一步，是44周后的飞跃。", s: "每个嵌入式工程师都是这样开始的" },
+    { q: "你不需要很厉害才能开始，但你需要开始才能很厉害。", s: "今天打卡了吗？打开STM32开发环境写几行代码吧" },
+    { q: "嵌入式没有捷径，只有一行一行代码、一个一个寄存器的积累。", s: "坚持每天1.5小时，44周=460小时，足够入门" },
+    { q: "别人刷短视频的时候你在学嵌入式，这就是你的壁垒。", s: "复利效应：每天进步1%，一年后是37倍" },
+    { q: "指针难？多写几遍就懂了。STM32难？多点亮几个灯就有感觉了。", s: "所有'难'都是因为还不够熟，而熟练是时间堆出来的" },
+    { q: "你的计算机基础是优势，C语言+操作系统+网络让你在嵌入式领域有天花板。", s: "硬件补到够用，软件做到精通" },
+    { q: "别和别人比进度，和自己比坚持。能坚持44周的人，已经赢了90%。", s: "打卡不是为了炫耀，是为了不骗自己" }
+  ];
+  const today = todayStr();
+  const c = state.checkins[today];
+  let q;
+  if (c && c.checkin === 'yes') {
+    q = { q: "今天已经打卡了，继续加油！💪", s: `已学习${c.time || 0}小时，保持这个节奏` };
+  } else {
+    // pick based on day
+    const dayNum = parseInt(today.replace(/-/g, ''));
+    q = quotes[dayNum % quotes.length];
+  }
+  document.getElementById('encourageQuote').textContent = q.q;
+  document.getElementById('encourageSub').textContent = q.s;
+}
+
+// ==================== Tabs ====================
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+  const el = document.getElementById('tab-' + tab);
+  if (el) el.classList.remove('hidden');
+  if (tab === 'calendar') renderCalendar();
+  if (tab === 'log') renderLog();
+  if (tab === 'plan') renderPhaseView();
+}
+
+// ==================== Toast ====================
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2000);
+}
+
+// ==================== Export/Import/Reset ====================
+function exportData() {
+  const data = JSON.stringify(state, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `embedded_tracker_backup_${todayStr()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('数据已导出！');
+}
+
+function importData() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'application/json';
+  input.onchange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        state = { ...state, ...data };
+        saveState();
+        renderAll();
+        showToast('数据导入成功！');
+      } catch(err) {
+        showToast('导入失败：文件格式错误');
+      }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+}
+
+function resetData() {
+  if (!confirm('确定要重置所有数据吗？所有打卡记录和任务进度将清空，无法恢复！')) return;
+  if (!confirm('再次确认：真的要清空全部数据吗？')) return;
+  state = { tasks: {}, checkins: {}, shop: {}, direction: null, currentWeek: calcCurrentWeek() };
+  saveState();
+  renderAll();
+  showToast('数据已重置');
+}
+
+// ==================== Init ====================
+function renderAll() {
+  renderCountdown();
+  renderStats();
+  renderOverallProgress();
+  renderPhaseView();
+  renderTodayTasks();
+  renderDailyCheckin();
+  renderCalendar();
+  renderMilestones();
+  renderDirections();
+  renderShopping();
+  renderLog();
+  renderEncouragement();
+}
+
+loadState();
+renderAll();
+setupNoteListener();
+
+// Auto-save checkin timestamp display
+setInterval(() => {
+  const newWeek = calcCurrentWeek();
+  if (newWeek !== state.currentWeek) {
+    state.currentWeek = newWeek;
+    saveState();
+    renderCountdown();
+    renderTodayTasks();
+  }
+}, 60000);
+</script>
+</body>
+</html>
